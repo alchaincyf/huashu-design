@@ -512,6 +512,7 @@ Anthropic 发布 Claude Design 那天我玩到凌晨四点。几天之后发现�
 | YouTube | 花叔 | https://www.youtube.com/@Alchain |
 | 小红书 | 花叔 | https://www.xiaohongshu.com/user/profile/5abc6f17e8ac2b109179dfdf |
 | 官网 | huasheng.ai | https://www.huasheng.ai/ |
+| AI编程入门 | CoderWithAI | https://www.coderwithai.top/ |
 | 开发者主页 | bookai.top | https://bookai.top |
 
 合作咨询、自媒体约稿 → 以上任一平台私信花生即可。
