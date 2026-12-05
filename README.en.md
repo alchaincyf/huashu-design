@@ -43,6 +43,8 @@ npx skills add alchaincyf/huashu-design
 
 </div>
 
+> 🌐 **Official Guide, Examples & Quick Install**: [English Guide →](https://www.huasheng.ai/en/skills/huashu-design/?utm_source=github&utm_medium=readme&utm_campaign=huashu-design) | [中文指南 →](https://www.huasheng.ai/skills/huashu-design/?utm_source=github&utm_medium=readme&utm_campaign=huashu-design)
+
 ---
 
 <p align="center">
