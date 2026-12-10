@@ -1,4 +1,4 @@
-<sub>🌐 <b>中文</b> · <a href="README.en.md">English</a></sub>
+<p align="right">🌐 <b>中文</b> · <a href="README.en.md"><b>English README →</b></a></p>
 
 <div align="center">
 
@@ -17,7 +17,8 @@
 
 <br>
 
-**在你的 agent 里打一句话，拿回一份能交付的设计。**
+**在你的 agent 里打一句话，拿回一份能交付的设计。**<br>
+<sub>Say one sentence to your agent, get back a design you can ship: launch animations, clickable app prototypes, editable decks, print-grade infographics.</sub>
 
 <br>
 
@@ -31,7 +32,7 @@
 npx skills add alchaincyf/huashu-design
 ```
 
-跨 agent 通用——Claude Code、Cursor、Codex、OpenClaw、Hermes 都能装。
+跨 agent 通用——Claude Code、Cursor、Codex、OpenClaw、Hermes 都能装。<br><sub>Works in any agent that supports skills: Claude Code, Cursor, Codex, OpenClaw, Hermes.</sub>
 
 > 📣 **已改为 MIT 协议。** 自 2026-05-14 起本 skill 完全开源（[MIT License](LICENSE)），个人和**商用都免费**，无需事先授权。原「个人使用免费、企业商用需授权」的条款已作废。([查看变更](#license))
 
@@ -63,9 +64,11 @@ npx skills add alchaincyf/huashu-design
 
 ---
 
-## 3.0 案例
+<a name="30-案例"></a>
 
-下面这些都是 3.0 跑出来的。前五个是从发布时新跑的 6 道题里挑的，每道只给一句话需求，方向是 agent 自己挑的，作者没插手；后两个一个是第三轮盲选赢下来的那版，一个是发布后作者拿它做的真实项目。
+## 3.0 案例 · Showcase
+
+下面这些都是 3.0 跑出来的。前四个是从发布时新跑的 6 道题里挑的，每道只给一句话需求，方向是 agent 自己挑的，作者没插手；后两个一个是第三轮盲选赢下来的那版，一个是发布后作者拿它做的真实项目。
 
 ### 网页 · 《富岳三十六景》线上展
 
@@ -79,14 +82,6 @@ npx skills add alchaincyf/huashu-design
 
 <p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v3.0.0/case-hokusai-prussian-blue.jpg" width="100%" alt="一种进口的蓝：普鲁士蓝章节"></p>
 <p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v3.0.0/case-hokusai-all-46.jpg" width="60%" alt="全四十六幅作品墙"></p>
-
-### App · 鸣迹（观鸟记录）
-
-> 「做一个观鸟记录 App 的原型」
-
-现实参照找的是拿了 2025 年苹果设计奖的 CapWords，`ref_board.py` 先把它截成参考板，agent 亲眼看过再动手。借来的是「从照片里撕下一张贴纸」：每只鸟都从 Wikimedia 的真实照片里分割出来，贴进一年的本子里，叫声波形是拿真实录音算的。
-
-<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v3.0.0/case-mingji-birding-app.jpg" width="75%" alt="鸣迹：听到一只鸟，撕下一张贴纸"></p>
 
 ### App · 今晚吃啥（家常菜谱）
 
@@ -123,7 +118,9 @@ npx skills add alchaincyf/huashu-design
 
 ---
 
-## 📺 新手教程（花叔亲录）
+<a name="-新手教程花叔亲录"></a>
+
+## 📺 新手教程（花叔亲录） · Video tutorial (in Chinese)
 
 不知道怎么用？看花叔录的 huashu-design 上手教程：
 
@@ -135,7 +132,9 @@ npx skills add alchaincyf/huashu-design
 
 ---
 
-## 装上就能用
+<a name="装上就能用"></a>
+
+## 装上就能用 · Install
 
 ```bash
 npx skills add alchaincyf/huashu-design
@@ -186,7 +185,9 @@ dsh plugin --profile desktop add github:alchaincyf/huashu-design
 
 ---
 
-## Star 趋势
+<a name="star-趋势"></a>
+
+## Star 趋势 · Star history
 
 <p align="center">
   <a href="https://star-history.com/#alchaincyf/huashu-design&Date">
@@ -196,7 +197,9 @@ dsh plugin --profile desktop add github:alchaincyf/huashu-design
 
 ---
 
-## 能做什么
+<a name="能做什么"></a>
+
+## 能做什么 · What it does
 
 | 能力 | 交付物 | 典型耗时 |
 |------|--------|----------|
@@ -212,7 +215,9 @@ dsh plugin --profile desktop add github:alchaincyf/huashu-design
 
 ---
 
-## Demo 画廊
+<a name="demo-画廊"></a>
+
+## Demo 画廊 · Demo gallery
 
 ### 设计方向顾问
 
@@ -280,7 +285,9 @@ HTML deck 浏览器演讲 · `html2pptx.js` 读 DOM 的 computedStyle 逐元素�
 
 ---
 
-## Showcase · 2.0 时期的真实案例
+<a name="showcase--20-时期的真实案例"></a>
+
+## Showcase · 2.0 时期的真实案例 · 2.0-era cases
 
 ### 鹦鹉进化史网站 · 设计方向顾问三套逻辑实战（2.0）
 
@@ -312,7 +319,9 @@ HTML deck 浏览器演讲 · `html2pptx.js` 读 DOM 的 computedStyle 逐元素�
 
 ---
 
-## 核心机制
+<a name="核心机制"></a>
+
+## 核心机制 · How it works
 
 ### 品牌资产协议
 
@@ -367,7 +376,9 @@ A/B 测试（v1 vs v2，各跑 6 agent）：**v2 的稳定性方差比 v1 低 5 
 
 ---
 
-## 和 Claude Design 的关系
+<a name="和-claude-design-的关系"></a>
+
+## 和 Claude Design 的关系 · vs. Claude Design
 
 我大方承认：品牌资产协议的哲学是从 Claude Design 流传出来的提示词里偷师的。那份提示词反复强调**好的高保真设计不是从白纸开始，而是从已有的设计上下文长出来**。这个原则是 65 分作品和 90 分作品的分水岭。
 
@@ -386,7 +397,9 @@ Claude Design 是**更好的图形工具**，huashu-design 是**让图形工具�
 
 ---
 
-## 安全与数据流
+<a name="安全与数据流"></a>
+
+## 安全与数据流 · Security & data flow
 
 核心链路（设计→渲染→MP4/PDF/PPTX导出）**100%本地运行，零网络零key**。云能力（豆包TTS配音、AI看片评审）全部隔离在 `scripts/cloud/`，完全可选：用你自己的key、只发对应厂商官方API、首次调用需 `--yes` 显式确认。无telemetry，没有任何数据发往作者服务器。3.0 新增的本机记录（品味经验、外观账本）只写在 `~/.huashu-design/`，从不上传；参考板只在你让 agent 截参考作品时访问那些网址。全部出站域名、密钥处理、删除边界的穷举声明见 [SECURITY.md](SECURITY.md)，欢迎用你的agent对着代码逐条核验。
 
@@ -402,7 +415,9 @@ Claude Design 是**更好的图形工具**，huashu-design 是**让图形工具�
 
 ---
 
-## 仓库结构
+<a name="仓库结构"></a>
+
+## 仓库结构 · Repository structure
 
 ```
 huashu-design/
@@ -460,7 +475,9 @@ huashu-design/
 
 ---
 
-## 起源
+<a name="起源"></a>
+
+## 起源 · Origin story
 
 Anthropic 发布 Claude Design 那天我玩到凌晨四点。几天之后发现自己再也没点开过它，不是它不好——它是这个赛道目前最成熟的产品——是我宁愿让 agent 在终端里帮我干活，也不愿意打开任何图形界面。
 
@@ -470,7 +487,9 @@ Anthropic 发布 Claude Design 那天我玩到凌晨四点。几天之后发现�
 
 ---
 
-## 用 huashu-design 做的产品
+<a name="用-huashu-design-做的产品"></a>
+
+## 用 huashu-design 做的产品 · Built with huashu-design
 
 **[FanBox · Coding Agent 的驾驶舱](https://github.com/alchaincyf/fanbox)** 的三套界面皮肤，就是用 huashu-design 设计的。指挥 Claude Code / Codex 干活，看清它碰过的每个文件、每一行改动。
 
@@ -478,7 +497,9 @@ Anthropic 发布 Claude Design 那天我玩到凌晨四点。几天之后发现�
 
 ---
 
-## 社区翻译版本
+<a name="社区翻译版本"></a>
+
+## 社区翻译版本 · Translations
 
 社区维护的翻译版本。翻译质量与各版本 license 条款由对应维护者负责，使用前请先确认。
 
