@@ -129,6 +129,8 @@ Not sure how to start? Watch Huashu's recorded getting-started tutorial for huas
 npx skills add alchaincyf/huashu-design
 ```
 
+> **One source**: install only from `alchaincyf/huashu-design` on GitHub. Skills with the same name under other accounts are not published by me, and I have not reviewed them.
+
 **DeepSeek Harness**: this repo is also a DSH plugin. `dsh plugin --profile desktop add github:alchaincyf/huashu-design` (use `web` for the web app), then restart DSH. Remove with `dsh plugin --profile desktop remove huashu-design`.
 
 > **Verify after install**: this skill is more than a single SKILL.md — the `references/`, `assets/`, `scripts/`, and `demos/` subdirectories hold 430+ referenced recipes, scripts, and asset files that the skill depends on. After installing, check the install path (e.g. `~/.claude/skills/huashu-design/`); if you only see SKILL.md and none of those subdirectories, your `skills` CLI is too old (≤1.5.15 had a bug that synced only the single file, fixed in 1.5.19). Upgrade and reinstall:
