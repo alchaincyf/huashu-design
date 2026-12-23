@@ -142,7 +142,7 @@ npx skills add alchaincyf/huashu-design
 > If it's still wrong after upgrading, fall back to a `git clone` install — clone the repo into any skills directory:
 >
 > ```bash
-> git clone https://github.com/alchaincyf/huashu-design.git ~/.claude/skills/huashu-design
+> git clone --depth 1 https://github.com/alchaincyf/huashu-design.git ~/.claude/skills/huashu-design
 > ```
 
 Then just talk to Claude Code:
@@ -407,7 +407,7 @@ huashu-design/
 │   ├── design_canvas.jsx    # Side-by-side variation display
 │   ├── showcases/           # 24 prebuilt samples (8 scenes × 3 styles, index in INDEX.md)
 │   ├── style-specimens/     # Specimens for all 92 styles (html source + jpg) and section overviews; the xhs/ ones double as templates
-│   └── bgm-*.mp3            # 6 scene-specific background tracks
+│   └── bgm-*.mp3            # 6 scene-specific background tracks (not installed; fetched on first use)
 ├── references/              # Drill-down docs by task (Chinese)
 │   ├── animation-pitfalls.md
 │   ├── directions.md        # Three directions: six candidates → pick three
@@ -430,6 +430,7 @@ huashu-design/
 │   ├── appstore_render.py   # App Store screenshots → upload-ready images + search preview + checks
 │   ├── convert-formats.sh   # MP4 → 60fps + GIF
 │   ├── add-music.sh         # MP4 + BGM
+│   ├── get-bgm.sh           # Fetch a built-in BGM track on demand
 │   ├── export_deck_pdf.mjs
 │   ├── export_deck_pptx.mjs
 │   ├── html2pptx.js

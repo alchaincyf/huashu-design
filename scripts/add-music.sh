@@ -4,7 +4,7 @@
 # Usage:
 #   bash add-music.sh <input.mp4> [--mood=<name>] [--music=<path>] [--out=<path>]
 #
-# Mood library (in ../assets/, matching bgm-<mood>.mp3):
+# Mood library (bgm-<mood>.mp3, downloaded to ../assets/ on first use by get-bgm.sh):
 #   tech              — Apple Silicon / product keynote vibe, minimal synth+piano (default)
 #   ad                — upbeat modern, clear build + drop, social-media ad energy
 #   educational       — warm, patient, inviting learning tone
@@ -33,7 +33,6 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ASSETS_DIR="$SCRIPT_DIR/../assets"
 
 # ── Parse args ───────────────────────────────────────────────────────
 INPUT=""
@@ -58,7 +57,7 @@ INPUT="${POSITIONAL[0]}"
 
 if [ -z "$INPUT" ] || [ ! -f "$INPUT" ]; then
   echo "Usage: bash add-music.sh <input.mp4> [--mood=<name>] [--music=<path>] [--out=<path>]" >&2
-  echo "Moods available: $(ls "$ASSETS_DIR" | grep -E '^bgm-.*\.mp3$' | sed 's/^bgm-//;s/\.mp3$//' | tr '\n' ' ')" >&2
+  echo "Moods available: $(bash "$SCRIPT_DIR/get-bgm.sh" --list)" >&2
   exit 1
 fi
 
@@ -67,13 +66,12 @@ if [ -n "$CUSTOM_MUSIC" ]; then
   MUSIC="$CUSTOM_MUSIC"
   SOURCE_LABEL="custom: $MUSIC"
 else
-  MUSIC="$ASSETS_DIR/bgm-${MOOD}.mp3"
+  MUSIC="$(bash "$SCRIPT_DIR/get-bgm.sh" "$MOOD")"
   SOURCE_LABEL="mood: $MOOD"
 fi
 
 if [ ! -f "$MUSIC" ]; then
   echo "✗ Music not found: $MUSIC" >&2
-  echo "  Available moods: $(ls "$ASSETS_DIR" | grep -E '^bgm-.*\.mp3$' | sed 's/^bgm-//;s/\.mp3$//' | tr '\n' ' ')" >&2
   exit 1
 fi
 

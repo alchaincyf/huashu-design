@@ -53,7 +53,7 @@ NODE_PATH=$(npm root -g) node /path/to/claude-design/scripts/render-video.js <ht
 bash add-music.sh <input.mp4> [--mood=<name>] [--music=<path>] [--out=<path>]
 ```
 
-**内置 BGM 库**（在 `assets/bgm-<mood>.mp3`）：
+**内置 BGM 库**（不随 skill 安装；第一次用到某一首时由 `get-bgm.sh` 下载到 `assets/bgm-<mood>.mp3`，约 5MB，之后不再联网）：
 
 | `--mood=` | 风格 | 适配场景 |
 |-----------|------|---------|

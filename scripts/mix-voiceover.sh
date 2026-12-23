@@ -9,7 +9,7 @@
 #
 # Optional:
 #   --bgm=<path>          BGM mp3 path (overrides --bgm-mood)
-#   --bgm-mood=<name>     Pick a preset BGM from assets/ (educational / tech / tutorial / ...)
+#   --bgm-mood=<name>     Pick a preset BGM (educational / tech / tutorial / ...)，首次使用时由 get-bgm.sh 下载
 #   --bgm-volume=<0-1>    BGM 静态音量, 默认 0.18 (相对人声)
 #   --no-ducking          关闭 sidechain ducking（默认开启：人声响时 BGM 自动让路）
 #   --voice-volume=<0-2>  人声音量倍率, 默认 1.0
@@ -30,7 +30,6 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ASSETS_DIR="$SCRIPT_DIR/../assets"
 
 INPUT=""
 VOICEOVER=""
@@ -66,11 +65,10 @@ fi
 
 # 解析 BGM 来源
 if [ -z "$BGM" ] && [ -n "$BGM_MOOD" ]; then
-  BGM="$ASSETS_DIR/bgm-${BGM_MOOD}.mp3"
+  BGM="$(bash "$SCRIPT_DIR/get-bgm.sh" "$BGM_MOOD")"
 fi
 if [ -n "$BGM" ] && [ ! -f "$BGM" ]; then
   echo "✗ BGM 文件不存在: $BGM" >&2
-  echo "  可用 mood: $(ls "$ASSETS_DIR" 2>/dev/null | grep -E '^bgm-.*\.mp3$' | sed 's/^bgm-//;s/\.mp3$//' | tr '\n' ' ')" >&2
   exit 1
 fi
 

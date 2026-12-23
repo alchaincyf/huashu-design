@@ -147,7 +147,7 @@ npx skills add alchaincyf/huashu-design
 > 升级后仍异常，就用 `git clone` 兜底安装，把仓库克隆到任意 skills 目录即可：
 >
 > ```bash
-> git clone https://github.com/alchaincyf/huashu-design.git ~/.claude/skills/huashu-design
+> git clone --depth 1 https://github.com/alchaincyf/huashu-design.git ~/.claude/skills/huashu-design
 > ```
 
 ### 在 WorkBuddy 等 agent 里装
@@ -435,7 +435,7 @@ huashu-design/
 │   ├── showcases/           # 24 个预制样例（8 场景 × 3 风格，索引见 INDEX.md）
 │   ├── style-specimens/     # 92 种风格的样张（html 源码 + jpg）与分区总览；xhs/ 的样张同时是模板；paradigm/ 是 8 条 App 界面范式
 │   ├── appstore/            # App Store 宣传图模板
-│   └── bgm-*.mp3            # 6 首场景化背景音乐
+│   └── bgm-*.mp3            # 6 首场景化背景音乐（不随安装下载，首次用到时自动取）
 ├── references/              # 按任务深入读的子文档
 │   ├── animation-pitfalls.md
 │   ├── directions.md        # 三方向：六个候选 → 挑三版
@@ -458,6 +458,7 @@ huashu-design/
 │   ├── appstore_render.py   # App Store 宣传图 → 可上传成图 + 搜索结果预览 + 体检
 │   ├── convert-formats.sh   # MP4 → 60fps + GIF
 │   ├── add-music.sh         # MP4 + BGM
+│   ├── get-bgm.sh           # 按需下载内置 BGM
 │   ├── export_deck_pdf.mjs
 │   ├── export_deck_pptx.mjs
 │   ├── html2pptx.js

@@ -91,7 +91,7 @@ Anthropic 的秘诀不是「SFX 音量大」，是**频段分层**：
 
 ## BGM 选择决策树
 
-huashu-design skill 自带 6 首 BGM（`assets/bgm-*.mp3`）：
+huashu-design skill 内置 6 首 BGM，用到时才下载。`add-music.sh` / `mix-voiceover.sh` 会自动取；自己写 ffmpeg 时先跑 `bash "$HD/scripts/get-bgm.sh" <mood>`，它打印本地路径：
 
 ```
 动画性格是什么？

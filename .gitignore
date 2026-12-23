@@ -34,3 +34,7 @@ _style-research/
 demos/**/*.mp4
 __pycache__/
 .last-update-check
+
+# 配乐按需下载（scripts/get-bgm.sh），不进仓库
+assets/bgm-*.mp3
+assets/bgm-*.mp3.part.*
