@@ -1,0 +1,13 @@
+{
+  "name": "huashu-design",
+  "owner": {
+    "name": "花叔"
+  },
+  "plugins": [
+    {
+      "name": "huashu-design",
+      "source": "./",
+      "description": "HTML-native design skill: prototypes, slides, animations, infographics and design reviews"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "huashu-design",
+  "description": "HTML-native design skill: prototypes, slides, animations, infographics and design reviews",
+  "author": {
+    "name": "花叔"
+  },
+  "homepage": "https://github.com/alchaincyf/huashu-design",
+  "license": "MIT",
+  "skills": ["./"]
+}
