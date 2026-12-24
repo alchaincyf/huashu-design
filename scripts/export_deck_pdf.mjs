@@ -14,8 +14,7 @@
  * trade-off：
  *   - PDF 不可再编辑文字（要改回到 HTML 改）
  *
- * 依赖：playwright pdf-lib
- *   npm install playwright pdf-lib
+ * 依赖：playwright pdf-lib（npm install --omit=dev --prefix <本 skill 目录>，装一次）
  *
  * 会按文件名排序（01-xxx.html → 02-xxx.html → ...）
  */

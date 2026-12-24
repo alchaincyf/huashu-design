@@ -12,10 +12,19 @@ READY_JS = """() => {
   if (!b || document.readyState !== 'complete') return false;
   if (document.fonts && document.fonts.status !== 'loaded') return false;
   if ([...document.images].some(i => !i.complete)) return false;
-  return b.innerText.replace(/\\s+/g, '').length > 20 || b.querySelectorAll('img, svg, canvas, video').length > 0;
+  return b.innerText.trim().length > 0 || b.querySelectorAll('img, svg, canvas, video').length > 0;
 }"""
 
 NOT_READY = '页面 {s} 秒内还没渲染出内容（脚本没跑完、CDN 或字体没加载到、图片还在下），截图可能是空白，打开看一眼'
+
+
+SETTLE_JS = """async () => {   // 从头滚到尾，让「滚到才出现」的内容都出来，再回到顶上
+  const h = document.documentElement.scrollHeight, step = innerHeight * 0.8, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  if (h > innerHeight * 1.2) for (let y = step, n = 0; y < h && n < 40; y += step, n++) { scrollTo({ top: y, behavior: 'instant' }); await wait(50); }
+  scrollTo({ top: 0, behavior: 'instant' });
+  await wait(300);
+  for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} }   // 无限循环的动画 finish 不了，跳过
+}"""
 
 
 def wait_ready(page, timeout=15000):
@@ -25,6 +34,37 @@ def wait_ready(page, timeout=15000):
         return True
     except Exception:
         return False
+
+
+DECK_JS = """() => {
+  const m = window.DECK_MANIFEST;
+  if (Array.isArray(m) && m.length) return {files: m.map(d => new URL(d.file, location.href).href), w: window.DECK_WIDTH || 1920, h: window.DECK_HEIGHT || 1080};
+  const s = document.querySelector('deck-stage');
+  if (s) return {sections: s.querySelectorAll(':scope > section').length, w: +s.getAttribute('width') || 1920, h: +s.getAttribute('height') || 1080};
+  return null;
+}"""
+
+
+def deck_pages(page, wait=1200, limit=None):
+    """当前页是 deck（deck_index 的 MANIFEST 或 <deck-stage>）时，把每一页按原尺寸摆好并逐个交出 (页码, 是否渲染好)。
+
+    deck_index 打开先是概览墙，方向键不翻页；所以按 MANIFEST 直接打开每个页面文件，不去模拟翻页。
+    不是 deck 就什么都不交出。
+    """
+    d = page.evaluate(DECK_JS)
+    if not d:
+        return
+    page.set_viewport_size({'width': d['w'], 'height': d['h']})
+    n = len(d['files']) if 'files' in d else d['sections']
+    if 'files' not in d:
+        page.keyboard.press('Home')
+    for i in range(min(n, limit or n)):
+        if 'files' in d:
+            page.goto(d['files'][i], wait_until='domcontentloaded')
+        elif i:
+            page.keyboard.press('ArrowRight')
+        page.wait_for_timeout(wait if 'files' in d or not i else 500)
+        yield i + 1, wait_ready(page)
 
 
 _VENDOR = __import__('pathlib').Path(__file__).resolve().parent.parent / 'assets' / 'vendor'

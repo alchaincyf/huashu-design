@@ -2,49 +2,49 @@
 
 幻灯片、PPT、路演、课件、汇报材料都走这里。先过 SKILL.md 的窄桥（三方向门等），再按这份手册做。
 
-## 交付链（开工不问格式）
+## 先选路（开工不问格式，自己判断）
 
-HTML deck（基础产物，永远先做）→ 完成后**自动**出 PDF → 用户要才出可编辑 PPTX。
+| 用户要的是 | 做什么 | 读 |
+|---|---|---|
+| PPT / PPTX，或者会在 PowerPoint、WPS 里改；没说清的「做个 PPT」也算 | **原生 PPTX**：python-pptx 直接写，从 `assets/pptx_kit.py` 起步 | `references/editable-pptx.md` |
+| 现场讲、发链接，视觉和动效优先 | **HTML deck**：一页一个文件，`assets/deck_index.html` 拼起来，做完自动出 PDF | `references/slide-decks.md` |
+| 已经有 HTML 视觉稿，又要一份能改的；或者要套对方的模板转过去 | `scripts/pptx_from_rendered.py`，HTML 不用改 | `references/pptx-from-rendered-html.md` |
 
-- PDF：多文件架构用 `scripts/export_deck_pdf.mjs`，单文件 deck-stage 用 `scripts/export_deck_stage_pdf.mjs`。文字保留矢量可搜，不问直接给。
-- PPTX 有两条路，按 HTML 的状态选，不要混用：
-  - HTML 还没写 → 按 4 条硬约束写，再走 `scripts/export_deck_pptx.mjs`（内部调 `html2pptx.js`）→ `references/editable-pptx.md`
-  - HTML 已经写好且是视觉驱动的、或甲方要求继承他们的模板 → `scripts/pptx_from_rendered.py`，读渲染后坐标，零改造 → `references/pptx-from-rendered-html.md`。导出后会自动拿页面 innerText 比对，报告有没有丢字
-  - 绝不为迁就 html2pptx 的约束去降级已经写好的设计——那正是第二条路存在的意义
+没有 Python 的环境才用 `scripts/export_deck_pptx.mjs`（写法约束在 editable-pptx.md 附录）。
 
-## 架构（先定，错了会反复踩 CSS 作用域的坑）
-
-- **默认：多文件＋概览墙**（几乎所有 deck）。每页一个独立 HTML（1920×1080 的 `<section>`），用 `assets/deck_index.html` 拼起来：直接复制为 `index.html`、编辑 MANIFEST 即用，**别重写概览逻辑**（倾斜、点击命中、裁切三个坑已内建解决）。自带两种自适应概览（网格 iframe / 无限画廊，画廊需先跑 `scripts/gen_deck_thumbs.mjs` 生成缩略图）、键盘翻页、缩放、统一页码、打印合并。
-- **单文件**：只在 ≤5 页极简 pitch、明确不需要概览墙、或需要跨页共享 JS 状态时用 `assets/deck_stage.js`。script 必须放在 `</deck-stage>` 之后，section 的 `display: flex` 要写在 `.active` 上。
-- 选单文件前先确认「真的 ≤5 页且不需要概览墙」——13 页 deck 选了单文件，丢掉概览墙，是实测踩过的坑。
-
-细节、目录结构、页面骨架、tokens 放什么：`references/slide-decks.md`「先定架构」一节。
+为什么 PPT 默认走原生：说「做个 PPT」的人，多半要改两个字、换一个数再发给别人。原生文件里图表能右键编辑数据、改母版整份跟着变、备注在演讲者视图里看得见；从 HTML 转过去的图表是图片，这些都没有。
 
 ## 做的顺序
 
-1. 三方向：每个方向出 **2 页代表页**（视觉结构差异最大的两种，如封面＋数据页），兼作 showcase。三版 deck 外壳统一，只换视觉。
-2. 用户选定后，≥5 页的 deck 先按选定方向把 2 页 showcase 定成 grammar，再批量其余页。跳过这步 = 方向错时返工 N 页而不是 2 页。
-3. 每页先答 form 五问（见 `references/workflow.md`），尤其「叙事角色」：封面、过渡、数据、引语、结尾，一页一个角色，版式跟着变。
-4. 全部完成后合成 `index.html`，出 PDF。
+1. **一页一句话**：先把每页的结论写成一句标题，连起来读就是整场要讲的话。读不顺先改这个，别先画。同时标出每页的角色：封面、结论、数据、对比、过程、引语、拍板。
+2. **三方向**：每个方向做 2 页代表页，挑版式差得最远的两种（比如封面＋最难的那张数据页）。都用 HTML 画，一个方向一个文件，两页上下排，每页 1920×1080；最后要交 PPTX 的，只画原生能做出来的效果（见 editable-pptx.md「能做到什么」）。跑 `python3 "$HD/scripts/hd.py" drafts dir-1.html dir-2.html dir-3.html --kind deck`。
+3. **选定后直接做完**：那 2 页就是这份 deck 的语法，照着做剩下的，不用再确认一轮。
+4. **看图打磨**：`python3 "$HD/scripts/polish.py" shot index.html` 或 `shot 汇报.pptx`，两种都逐页截原尺寸图，另出一张接触表。接触表看节奏（有没有连着三页一个样），单页看细节。
+5. **收工**：`python3 "$HD/scripts/hd.py" finish <文件> --kind deck --project 名`。HTML deck 自动出 PDF 一起交；PPTX 交一份 PDF 备用（`pptx_preview.py … --pdf`），对方电脑字体不对时有个样子可比。
 
-## 硬规则
+## 怎么让它不像模板
 
-- **单页内容绝不自带页码或进度标记**，页码只由外壳承载（实测出过「02/03」和「6/16」两套页码打架）
-- 正文 ≥24px，标签注释 ≥16px，标题 60–120px（完整字号表见 `references/content-guidelines.md`「Scale 规范」）
-- 固定尺寸内容自己实现缩放＋letterbox（外壳已做）
-- 播放位置存 localStorage，刷新不丢
-- 体检时用 deck 的字号下限：`python3 "$HD/scripts/design_lint.py" check slides/*.html --viewport 1920x1080 --min-body 24 --min-label 16`。单文件 deck-stage 只能体检当前显示的那一页，这也是默认用多文件的原因之一
+- **每页只有一个主角**，占到画面一半左右：一张满版照片、一个超大的数、一张把关系画出来的图。配角小到不抢。三样差不多大，就是没有主角。但主角要在讲道理：半页色块配两行小字、一个大数占满却没说它意味着什么，看着有气势，听的人没多知道一件事。讲「怎么改」的页把改之前和改之后的过程画出来，讲「分几步」的页把每一步的条件写上。
+- **版式跟着内容变。** 「标题＋左图右字」连着用，是 PPT 看着像模板的头号原因。标题也可以在底部、压在图上、占左边一整栏；要保持不变的是网格、字体和颜色。
+- **图要有出处**：产品、地点、人用真图，按 `references/materials.md` 的顺序找。没有合适的图，就让数据或文字当主角，不拿图标和装饰块去填。
+- **写给坐在后排的人**：一页放得下一口气讲完的内容，讲稿放进备注，不放在页面上。发出去自己看的阅读型材料可以密一些，但仍然一页一个结论。
 
 ## 数据页别默认成「三个大数字＋条形图」
 
-那是 deck 数据页的模板答案，换什么风格都长一样。先问这组数字要说的是什么关系：比例（按比例缩放的实物）、变化（一条叙事曲线）、构成（拆开的整体）、对比（左右对照）、规模（一个超大对象）。数据本身就可以是这一页的主角素材（`references/materials.md`）。
+换什么配色都长一样。先问这组数要说的是什么关系，再选画法。数据本身就可以是这一页的主角。
 
-## 相关文件
-
-| 要做什么 | 读 |
+| 要说的关系 | 可以怎么画 |
 |---|---|
-| 架构、目录、单页骨架、常见坑 | `references/slide-decks.md` |
-| 可编辑 PPTX · 路线 A | `references/editable-pptx.md` + `scripts/html2pptx.js` |
-| 可编辑 PPTX · 路线 B（已写好的视觉稿 / 甲方模板） | `references/pptx-from-rendered-html.md` + `scripts/pptx_from_rendered.py` |
-| 演讲者备注、Tweaks 调参 | `references/slide-decks.md`、`references/tweaks-system.md` |
-| 风格库与样张（秒数轮盘的 PPT 分区，外加跨媒介的中文与东亚分区） | `references/design-styles.md` |
+| 比例、份额 | 一格一个的方阵；按比例切开的一整条 |
+| 变化 | 一条带拐点说明的线，只标起点、拐点、终点 |
+| 构成 | 拆开的整体，要讲的那一块上色，其余退成灰 |
+| 对比 | 左右同一把尺；前后两个状态叠在一起 |
+| 规模 | 一个大到出血的数，旁边放一个熟悉的参照物 |
+| 过程、时间 | 真的按时间长短排的带子，不是等宽的几个箭头 |
+
+## 会出事故的几条
+
+- **HTML 单页里不写页码和进度。** 页码由外壳给，两边都写就会对不上。原生 PPTX 用母版的页码域，不手打数字。
+- **字号下限见 SKILL.md**，`--kind deck` 已经带上。那是 1920 宽画布上的像素；13.333 英寸宽的 PPT 里 1pt 等于 2px，换算过去除以 2。它是看不清的底线，不是推荐值。
+- **数字和来源**：每个数都能指回用户给的材料。自己推算的写明是推算，或者只放进备注。
+- 演讲备注：汇报、路演、课件默认写。原生 PPTX 写进备注栏；HTML deck 写进 `speaker-notes`，演示时按 N 看。

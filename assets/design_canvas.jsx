@@ -6,17 +6,17 @@
  *
  * 用法：
  *   <DesignCanvas
- *     title="Hero区设计探索"
- *     subtitle="3个方向对比"
+ *     title="首屏探索"
+ *     subtitle="同一份内容，三种骨架"
  *     columns={3}
  *   >
- *     <Variation label="Minimal" description="极简克制版">
+ *     <Variation label="地图" description="路线就是目录">
  *       <div>...你的设计1...</div>
  *     </Variation>
- *     <Variation label="Editorial" description="杂志编辑风">
+ *     <Variation label="一个大数" description="首屏只说一件事">
  *       <div>...你的设计2...</div>
  *     </Variation>
- *     <Variation label="Brutalist" description="粗粝原始">
+ *     <Variation label="时间线" description="一天横着铺开">
  *       <div>...你的设计3...</div>
  *     </Variation>
  *   </DesignCanvas>
@@ -27,7 +27,7 @@
 const canvasStyles = {
   container: {
     minHeight: '100vh',
-    background: '#F5F5F0',
+    background: '#ECEEF0',
     padding: '40px 60px',
     fontFamily: '-apple-system, "SF Pro Text", "PingFang SC", sans-serif',
   },
@@ -61,7 +61,7 @@ const canvasStyles = {
     alignItems: 'baseline',
     gap: 12,
     paddingBottom: 8,
-    borderBottom: '1px solid #E0E0DA',
+    borderBottom: '1px solid #D9DCDF',
   },
   label: {
     fontSize: 14,
@@ -76,7 +76,7 @@ const canvasStyles = {
   frame: {
     background: '#fff',
     borderRadius: 4,
-    border: '1px solid #E0E0DA',
+    border: '1px solid #D9DCDF',
     overflow: 'hidden',
     position: 'relative',
     transition: 'transform 0.2s ease, box-shadow 0.2s ease',

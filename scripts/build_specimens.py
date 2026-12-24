@@ -3,11 +3,13 @@
 
 样张是 assets/style-specimens/<分区>/<编号-名字>.html，1200×750，<title> 写风格名。
 渲染结果放在同名 .jpg；每个分区再出一张 sheet-<分区>.jpg，一眼看完这一区所有风格。
+同时量一遍每张的底色、标题字体和色板，写进 looks.json，style.py --draw 靠它避开最近交付的同类。
 
 用法（在 skill 根目录）：
   python3 scripts/build_specimens.py              # 全部重渲染
   python3 scripts/build_specimens.py web app      # 只渲染这几个分区
   python3 scripts/build_specimens.py --sheets     # 只重拼总览图
+  python3 scripts/build_specimens.py --looks      # 只重量 looks.json（改了样张的颜色或字体后跑）
   python3 scripts/build_specimens.py assets/style-specimens/web/03-x.html   # 只渲染这几张，不拼总览
 """
 
@@ -15,7 +17,7 @@ import os, sys  # noqa: E401
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _pyenv  # noqa: F401,E402  WorkBuddy 里换到带 playwright 的 Python
 import html
-import sys
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / 'assets' / 'style-specimens'
@@ -66,13 +68,37 @@ figcaption{{margin-top:6px}}</style><div class="g">{cells}</div>'''
     return out
 
 
+def measure(names):
+    import design_lint
+    out = ROOT / 'looks.json'
+    looks = json.loads(out.read_text(encoding='utf-8')) if out.exists() else {}
+    for g in groups(names):
+        if g.name == 'paradigm':   # 范式不是风格，不进轮盘
+            continue
+        for f in design_lint.collect([str(p) for p in sorted(g.glob('*.html'))], viewport=(W, H)):
+            if f.get('fatal'):
+                print('✗ 量不了', f['path'], f['fatal'])
+                continue
+            fp = design_lint.fingerprint(f)
+            looks[f'{g.name}-{Path(f["path"]).name[:2]}'] = {k: fp[k] for k in ('bg', 'bg_class', 'serif', 'display', 'palette')}
+    rows = ',\n'.join(f'{json.dumps(k)}: {json.dumps(v, ensure_ascii=False, separators=(",", ":"))}' for k, v in sorted(looks.items()))
+    out.write_text('{\n' + rows + '\n}\n', encoding='utf-8')
+    print(f'looks.json：{len(looks)} 条')
+
+
 def main(argv):
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding='utf-8')
         except (AttributeError, ValueError):
             pass
+    if '-h' in argv or '--help' in argv:   # 以前会当成没参数，把 92 张全部重渲一遍
+        print(__doc__)
+        return 0
     only_sheets = '--sheets' in argv
+    if '--looks' in argv:
+        measure([a for a in argv if not a.startswith('--')])
+        return 0
     files = [Path(a) for a in argv if a.endswith('.html')]
     names = [a for a in argv if not a.startswith('--') and not a.endswith('.html')]
     try:
@@ -108,6 +134,8 @@ def main(argv):
             if out:
                 print('总览', out.relative_to(ROOT.parent.parent))
         browser.close()
+    if not files and not only_sheets:
+        measure(names)
     return 1 if failed else 0
 
 

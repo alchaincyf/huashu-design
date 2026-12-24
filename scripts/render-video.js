@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 /**
- * HTML animation → MP4 via Playwright recordVideo + ffmpeg.
+ * HTML animation → MP4 via Playwright recordVideo + ffmpeg（实时录屏，25fps）.
  *
- * Requires: global playwright (`npm install -g playwright`), ffmpeg on PATH.
+ * 用在手写 CSS @keyframes / Lottie / 自驱动画上。Stage / NarrationStage 的动画走
+ * render-video-seek.js；HyperFrames 合成的 timeline 是暂停的，实时录只会得到静止画面，
+ * 用 `npx hyperframes render`。
+ *
+ * Requires: playwright (`npm install -g playwright`), ffmpeg on PATH.
+ * ≥45s 的片子要有 direction-approved.md 才渲（SKIP_DESIGN_GATE=1 放行）。
  *
  * Usage:
- *   NODE_PATH=$(npm root -g) node render-video.js <html-file> \
+ *   node render-video.js <html-file> \
  *     [--duration=30] [--width=1920] [--height=1080] \
  *     [--trim=<seconds>] [--fontwait=1.5] [--readytimeout=8] \
  *     [--keep-chrome]
@@ -37,7 +42,7 @@
  * Output: next to the HTML file, same basename with .mp4 suffix.
  */
 
-const { chromium } = require('playwright');
+const { loadPlaywright, designGate, injectReset } = require('./_render_common.js');
 const path = require('path');
 const fs = require('fs');
 const { spawnSync } = require('child_process');
@@ -53,7 +58,7 @@ function hasFlag(name) {
 const HTML_FILE = process.argv[2];
 if (!HTML_FILE || HTML_FILE.startsWith('--')) {
   console.error('Usage: node render-video.js <html-file>');
-  console.error('Example: NODE_PATH=$(npm root -g) node render-video.js my-animation.html');
+  console.error('Example: node render-video.js my-animation.html --duration=12');
   process.exit(1);
 }
 
@@ -91,6 +96,9 @@ console.log(`▸ Rendering: ${HTML_FILE}`);
 console.log(`  size: ${WIDTH}x${HEIGHT} · duration: ${DURATION}s · hide-chrome: ${!KEEP_CHROME}`);
 console.log(`  output: ${MP4_OUT}`);
 
+designGate(DIR, DURATION);
+const { chromium } = loadPlaywright();
+
 (async () => {
   fs.mkdirSync(TMP_DIR, { recursive: true });
 
@@ -124,8 +132,9 @@ console.log(`  output: ${MP4_OUT}`);
   // Tell the page it's being recorded — animations.jsx Stage reads this
   // and forces loop=false so the export ends on the final frame instead of
   // capturing the start of the next cycle. Hand-written Stage components
-  // should also honor this signal (see animation-pitfalls.md §13).
+  // should also honor this signal (see references/motion-stage.md).
   await recordCtx.addInitScript(() => { window.__recording = true; });
+  await injectReset(recordCtx);
 
   // Inject CSS + JS heuristic to hide "chrome" elements.
   // Two layers:
@@ -191,7 +200,16 @@ console.log(`  output: ${MP4_OUT}`);
   // elapse before the animation is actually ready (Babel compile + React
   // mount + fonts.ready). That elapsed time = exact trim offset.
   const T0 = Date.now();
-  const page = await recordCtx.newPage();
+  const page = await recordCtx.newPage().catch(async e => {
+    await browser.close();
+    fs.rmSync(TMP_DIR, { recursive: true, force: true });
+    if (/ffmpeg/.test(String(e))) {
+      console.error('✗ playwright 自己的录屏组件没装（和系统 ffmpeg 是两回事）。');
+      console.error('  Python 版：python3 -m playwright install ffmpeg；Node 版：npx playwright install ffmpeg');
+      console.error('  动画走 Stage 时钟的话，直接用 render-video-seek.js，不需要它，画质也更好。');
+    } else console.error(String(e).slice(0, 500));
+    process.exit(1);
+  });
   await page.goto(url, { waitUntil: 'load', timeout: 60000 });
 
   // Wait for animation ready signal. Stage component (animations.jsx) sets
@@ -206,7 +224,7 @@ console.log(`  output: ${MP4_OUT}`);
   if (hasReady) {
     // 第二道防线：主动把动画 time 归零——对付 HTML 不严格遵守 starter tick 模板
     // 的情况（例如 lastTick 用 performance.now() 导致字体加载时间被算进首帧 dt）
-    // 详见 references/animation-pitfalls.md §12
+    // 模板见 references/motion-stage.md
     const seekCorrected = await page.evaluate(() => {
       if (typeof window.__seek === 'function') {
         window.__seek(0);
@@ -224,8 +242,7 @@ console.log(`  output: ${MP4_OUT}`);
     await page.waitForTimeout(FONT_WAIT * 1000);
     animationStartSec = (Date.now() - T0) / 1000;
     // Fallback offset is unreliable: animation may have started in raf loop
-    // already, so trim could land mid-cycle. Add 0.5s safety margin (see
-    // animation-pitfalls.md §13). Loud warning so user knows to fix the HTML.
+    // already, so trim could land mid-cycle. Add 0.5s safety margin. Loud warning so user knows to fix the HTML.
     console.log('');
     console.log(`  ⚠️  WARNING: window.__ready signal not detected within ${READY_TIMEOUT}s`);
     console.log(`     Recording will use fallback trim of ${animationStartSec.toFixed(2)}s + 0.5s safety margin.`);
@@ -234,7 +251,7 @@ console.log(`  output: ${MP4_OUT}`);
     console.log(`     FIX: in your HTML's animation tick (or rAF first frame), add:`);
     console.log(`        window.__ready = true;`);
     console.log(`     animations.jsx-based HTML does this automatically. If you wrote your`);
-    console.log(`     own Stage, see references/animation-pitfalls.md §12 for the pattern.`);
+    console.log(`     own Stage, see references/motion-stage.md for the pattern.`);
     console.log('');
   }
 

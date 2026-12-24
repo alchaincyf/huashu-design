@@ -1,37 +1,26 @@
 # 进化协议：每做一个项目，下一个就起步更高
 
-人类设计师有记忆，所以总在尝试新东西、不重复踩同一个坑。模型没有——每开一个新会话，都从同一个先验重新收敛，做出来的东西自然越来越像。这份协议给 skill 补上记忆：开工前读、做的时候记、收工后回流。
+> 什么时候读：要往品味档案或经验里记东西、或觉得某条经验说得不对时。平时开工收工不用读，`hd.py start` 会把账带出来，`hd.py finish` 会记账。
+
+设计师有记忆，所以不重复踩坑、也不总做同一张脸；模型每开一个新会话都从同一个起点重新收敛。这几本账给 skill 补上记忆。
 
 ## 三本账
 
 | 账 | 记什么 | 在哪 | 谁写 |
 |---|---|---|---|
 | **品味档案** | 用户亲口说的偏好（逐字）＋他在三方向里选了什么、混了什么 | 本机 `~/.huashu-design/experience.md`（kind=preference） | `learn.py add` |
-| **外观账本** | 每次交付的样子：底色类、主色板、标题字体、版式骨架指纹 | 本机 `~/.huashu-design/ledger.jsonl` | `design_lint.py ledger add` |
+| **外观账本** | 每次交付的样子：底色类、主色板、标题字体、版式骨架指纹 | 本机 `~/.huashu-design/ledger.jsonl` | `hd.py finish` |
 | **经验与坑** | 一次项目里观察到的（observed）、多次复现或测量过的（verified） | 本机同上；通用且验证过的进随 skill 分发的 `references/experience.md` | `learn.py add`；分发层在仓库里手改 |
 
 `HUASHU_DESIGN_HOME` 可以改本机账的位置。本机账永不随 skill 分发：用户的原话和口味属于他自己。
 
-## 三个时机
+## 怎么用
 
-**开工前**（任何新设计任务，几秒钟）：
+带出来的条目是线索，不是规则：和眼前的项目冲突时以项目为准，然后去改条目。
 
-```bash
-# $HD = 本 skill 的根目录（SKILL.md 所在目录），不是用户的项目目录
-python3 "$HD/scripts/learn.py" <主题词…>        # 偏好全部带出 + 和主题相关的经验
-python3 "$HD/scripts/design_lint.py" ledger      # 最近 8 个交付的样子，以及反复出现的那几样
-```
+用户的反应就是证据——一句否定、一句「太素了」、一次混选（「A 的结构＋C 的颜色」）。当场逐字记，别等收工凭印象复述。
 
-它们不阻塞：没有记录就继续。它们也不是规则：眼前的项目和条目冲突时以项目为准，然后去改条目。
-
-**做的时候**：用户的反应就是证据——一句否定、一句「太素了」、一次混选（「A 的结构＋C 的颜色」）。当场逐字记下来，别等收工凭印象复述。
-
-**收工后**（用户认可交付，或不再给意见时）：
-
-```bash
-python3 "$HD/scripts/design_lint.py" ledger add <最终交付文件> --project <名字>
-python3 "$HD/scripts/learn.py" harvest <项目目录>     # 列出项目里能当证据的东西＋该不该记的判据
-```
+做完一个项目，`python3 "$HD/scripts/learn.py" harvest <项目目录>` 会列出能当证据的东西。
 
 ## 什么值得记
 
@@ -61,23 +50,25 @@ python3 "$HD/scripts/learn.py" harvest <项目目录>     # 列出项目里能�
 | 三版共用骨架，被评审一眼识破「换皮」 | 盲测 | 脚本检测 | `design_lint.py compare` 骨架相关 |
 | 三版都落在暖奶油＋衬线＋陶土色 | 2026-10 盘点 | 脚本检测 | `design_lint.py compare`「三版落在同一个外观家族」 |
 | 不同项目越做越像 | 2026-10 盘点 | 脚本检测 | 外观账本 `ledger check` |
-| 强制每版先定隐喻，页面被做成道具、地铁图在不同题目里重复出现，盲选 4 题输 3 题 | 2026-10 盲选 | reference | `references/directions.md` 4d 挑三张的第 4 条（最多一张用力过头） |
+| 强制每版先定隐喻，页面被做成道具、地铁图在不同题目里重复出现，盲选 4 题输 3 题 | 2026-10 盲选 | reference | `references/directions.md`「挑三个」第 4 条（最多一张用力过头） |
 | 为躲 AI 默认外观加的配额和黄灯让三版退到浅冷规整，「太规整，太无聊了」，盲选又输 | 2026-10 盲选 | reference＋脚本 | 外观家族从黄灯降为提示；`references/directions.md` 改成六候选挑三 |
 | App 原型五六台手机等距排一排，哪个方向都显得无聊 | 2026-10 盲选 | reference | `references/app-prototype.md`「展示板」 |
 | 参照写成名字，模型做出来的是它对那个作品的平均印象 | 2026-10 盲选 | 脚本 | `scripts/ref_board.py` 截图后亲眼看；WebGL 黑屏会被检测为没看到 |
 | 为了让黄灯消失，把「 · 」换成全角空格之类的符号，结构没变 | 2026-10 基准 | reference | `design_lint.py` 输出与 `references/directions.md`：删掉那个结构，换符号不算改 |
 | 单文件交付用相对路径引 logo，挪目录全员裂图 | 盲测 | 脚本检测 | `design_lint.py check` 相对路径图片黄灯、已裂的图红灯 |
 | 安静派做过头：大片死白＋微缩字号，像渲染坏了 | 盲测 | 脚本检测 | `design_lint.py check` 字号、对比度红灯 |
-| 文档里写 `scripts/…` 相对路径，agent 在用户项目目录里跑不起来，进化机制被静默跳过 | 2026-10 独立审查 | reference | SKILL.md 所有命令用 `$HD`（skill 根目录） |
+| 文档里写 `scripts/…` 相对路径，agent 在用户项目目录里跑不起来，进化机制被静默跳过；换成 `$HD` 后又没说怎么赋值，变量留不到下一条命令 | 2026-10、2026-12 审查 | 起手必查 | SKILL.md 写明 `$HD` 是占位符，换成绝对路径；`hd.py start` 会打印 |
 | PPTX 导出时 svg 旁的裸文字被静默丢掉 | issue #56 | 引擎 | `pptx_from_rendered.py` 导出后自动比对 innerText |
-| 跳过方向确认直接渲长片，整片返工 | 2026-07 | 引擎 | `design-gate-hook.sh`（≥45s 渲染前查 `direction-approved.md`） |
+| 跳过方向确认直接渲长片，整片返工 | 2026-07 | 引擎 | `render-video.js` / `render-video-seek.js` 自带检查（≥45s 先查 `direction-approved.md`） |
 | 指定了风格就跳过三方向 | 2026-07 | 起手必查 | SKILL.md 窄桥：风格词不豁免 |
 | 凭记忆断言产品「还没发布」 | 2026-04 | 起手必查 | SKILL.md 窄桥：事实验证先于假设 |
 | 只抽品牌色不取 logo，对比 deck 翻车 | 2026-06 | 起手必查 | `references/materials.md` logo 清单 |
 | deck 单页自带页码，和外壳页码打架 | 实测 | reference | `references/modules/deck.md` |
-| ≤5 页才该用单文件 deck，13 页选单文件丢了概览墙 | 实测 | reference | `references/modules/deck.md` |
+| 按页数选单文件 deck，13 页那次丢了概览墙；单文件只在必须跨页共享 JS 状态时用 | 实测 | reference | `references/modules/deck.md` |
 | 动画每个 scene 独立 layout＋fade-up = 带配音的 PPT | 实测 | reference | `references/modules/motion.md` |
 | 内容必需的图用 CSS 色块糊弄 | 实测 | reference | `references/materials.md` |
+| 旧流程没删干净：用户说「直接做完」，照不同手册走会被停三四次 | 2026-12 审查 | reference | SKILL.md 与 `references/workflow.md`：默认只停两次 |
+| 开工前把手册全读一遍，十万字节之后才开始构思 | 2026-12 实测 | reference | 每份手册开头写「什么时候读」，模块手册读完就能开工 |
 
 ## 用户的选择和评审分数冲突时
 

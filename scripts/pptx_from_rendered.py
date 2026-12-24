@@ -1,30 +1,25 @@
 #!/usr/bin/env python3
-"""把「已经写好的视觉稿 HTML」直接转成可编辑 PPTX —— 不要求 HTML 满足任何硬约束。
+"""把已经写好的视觉稿 HTML 转成可编辑 PPTX，不要求 HTML 满足任何写法约束。
 
-和 html2pptx.js 的分工（别混用，见 references/editable-pptx.md 顶部的决策表）：
+什么时候用：已经有一份 HTML 视觉稿，又要一份能在 PowerPoint 里改字的；或者对方要求套他们的模板。
+从零做 PPT 不走这里，直接写原生 PPTX（assets/pptx_kit.py，选路见 references/modules/deck.md）。
 
-  html2pptx.js          HTML 还没写 → 按 4 条硬约束写出来，导出的文本框结构最干净
-  本脚本                HTML 已经写好且是视觉驱动的（flex / 居中 / 裸文字 / 背景图）
-                        → 零改造直接转；要继承甲方官方模板母版时也只能走这条
-
-为什么能绕开那 4 条硬约束：它读的不是源码，是**浏览器渲染完之后**的
-getBoundingClientRect。flex、居中、自动换行浏览器都已经算成绝对坐标了，
-所以「div 里有裸文字」「用了 flex」这些写法根本不构成问题。
-
-四类元素对应 PowerPoint 的四种对象：
+它读的不是源码，是浏览器渲染完之后的坐标：flex、居中、自动换行都已经算成绝对位置，所以不用改 HTML。
   text  → 文本框（按 <br> 分段，每段一个框，各带自己的 runs 和行高）
   shape → 矩形 / 圆角矩形（卡片底、色条、分隔线、行内装饰块）
-  img   → 图片（CSS 圆角会烤进 alpha 通道）
-  svg   → 截成 PNG 的图片（图表拆成几百个矩形反而没法编辑，留图更实用）
+  img   → 图片（object-fit: cover 变成原生裁切；CSS 圆角烤进 alpha 通道）
+  svg / canvas / 渐变 / CSS 背景图 → 单独截成透明 PNG（图表拆成几百个矩形反而没法编辑）
 
 用法：
-    python3 pptx_from_rendered.py deck.html -o deck.pptx
-    python3 pptx_from_rendered.py deck.html -o deck.pptx \\
-        --template 客户模板.pptx --layout "内页" --skip-class logo
+    python3 pptx_from_rendered.py --slides slides -o deck.pptx            # 一页一个文件（默认架构），按文件名排序
+    python3 pptx_from_rendered.py deck.html -o deck.pptx --selector .slide  # 所有页在一个 HTML 里
+    python3 pptx_from_rendered.py --slides slides -o deck.pptx --template 客户模板.pptx --layout "内页" --skip-class logo
+    加 --notes notes.json（["第1页的话", …]，和 deck_index 的 speaker-notes 同一个格式）把演讲备注写进去
 
 依赖：playwright（含 chromium）、python-pptx、Pillow
 """
 import argparse, asyncio, json, os, re, sys
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 from pptx import Presentation
@@ -44,6 +39,11 @@ JS = r"""
 (selector) => {
   const INLINE = ['em','b','i','strong','span','small','br','sup','sub','a','code','mark'];
   const px = v => parseFloat(v) || 0;
+  // 要单独截成图的元素先打上记号，回到 Python 里按记号逐个截
+  const cap = el => { const id = (window.__hdCap = (window.__hdCap || 0) + 1); el.setAttribute('data-hd-cap', id); return id; };
+  const clipText = cs => (cs.webkitBackgroundClip || cs.backgroundClip || '').includes('text');
+  // 渐变字的 color 是透明的，直接搬过去会看不见：取渐变的第一个颜色
+  const inkOf = cs => clipText(cs) && cs.backgroundImage !== 'none' ? (cs.backgroundImage.match(/rgba?\([^)]+\)/) || [cs.color])[0] : cs.color;
 
   // 把一段节点拆成 runs（每段连续同样式的文字一个 run）。
   //
@@ -71,7 +71,7 @@ JS = r"""
       else if (tt === 'lowercase') t = t.toLowerCase();
       else if (tt === 'capitalize') t = t.replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
       out.push({
-        t, op, fs: px(cs.fontSize), fw: cs.fontWeight, color: cs.color,
+        t, op, fs: px(cs.fontSize), fw: cs.fontWeight, color: inkOf(cs),
         ls: cs.letterSpacing === 'normal' ? 0 : px(cs.letterSpacing),
         italic: cs.fontStyle === 'italic',
         under: cs.textDecorationLine.includes('underline'),
@@ -131,12 +131,13 @@ JS = r"""
       const rs = runsOf(tmp, op);
       tmp.remove();
       if (!rs.length) return;
+      const padL = px(cs.paddingLeft) + px(cs.borderLeftWidth), padR = px(cs.paddingRight) + px(cs.borderRightWidth);
       const fsMax = Math.max(px(cs.fontSize), ...rs.filter(r => !r.br).map(r => r.fs));
       out.push({
         tag: base.tag, cls: base.cls, kind: 'text',
         // x/w 用容器的：居中的段落要靠容器宽度维持居中语义，
         // 用段落自己收缩后的宽度会在换字体后左右飘。
-        x: own ? bb.left - pb.left : base.x, w: own ? bb.width : base.w,
+        x: own ? bb.left - pb.left : base.x + padL, w: own ? bb.width : Math.max(bb.width, base.w - padL - padR),
         y: bb.top - pb.top, h: bb.height,
         fs: px(cs.fontSize), fsMax, fw: cs.fontWeight, color: cs.color,
         ls: cs.letterSpacing === 'normal' ? 0 : px(cs.letterSpacing),
@@ -159,13 +160,17 @@ JS = r"""
       const base = {tag, cls, x: r.left - pb.left, y: r.top - pb.top, w: r.width, h: r.height};
 
       if (tag === 'img') {
-        out.push({...base, kind: 'img', src: el.getAttribute('src'),
-                  radius: px(cs.borderRadius), shadow: cs.boxShadow});
+        const src = el.getAttribute('src') || '';
+        const rad = px(cs.borderRadius);
+        // 内嵌、远程、svg/webp 的图，以及又裁切又带圆角的图，PowerPoint 接不住原文件：照渲染结果截下来
+        const shoot = !/^(?!data:|https?:|blob:).+\.(png|jpe?g|gif|bmp|tiff?)(\?.*)?$/i.test(src) || (rad >= 2 && cs.objectFit !== 'fill');
+        out.push({...base, kind: 'img', src, radius: shoot ? 0 : rad, shadow: cs.boxShadow, cap: shoot ? cap(el) : 0,
+                  fit: cs.objectFit, nw: el.naturalWidth, nh: el.naturalHeight, pos: cs.objectPosition});
         return;
       }
       if (tag === 'svg' || tag === 'canvas') {
         const seq = [...pg.querySelectorAll(tag)].indexOf(el);
-        out.push({...base, kind: 'svg', seq, tagName: tag});
+        out.push({...base, kind: 'svg', seq, tagName: tag, cap: cap(el)});
         return;
       }
 
@@ -175,12 +180,16 @@ JS = r"""
       const bg = cs.backgroundColor;
       const painted = (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent');
       const bdw = px(cs.borderTopWidth);
-      if (painted || bdw > 0) {          // 背景/描边先出矩形，画在文字之下
+      if (cs.backgroundImage !== 'none' && !clipText(cs) && r.width > 1 && r.height > 1) {
+        out.push({...base, kind: 'img', src: '', cap: cap(el), radius: 0});    // 渐变或背景图：连同底色、圆角、描边一起截
+      } else if (painted || bdw > 0) {          // 背景/描边先出矩形，画在文字之下
         out.push({...base, kind: 'shape', bg, bdw, bdc: cs.borderTopColor, op,
                   radius: px(cs.borderRadius), shadow: cs.boxShadow, rot: 0});
       }
 
-      if (hasText && onlyInline) {
+      // flex / grid 里的每一项位置由布局决定，不能合成一段；只有裸文字时用文字自己的包围盒
+      const flexy = /flex|grid/.test(cs.display);
+      if (hasText && onlyInline && !(flexy && el.children.length)) {
         // 按 <br> 分段，每段单独出一个文本框。
         //
         // 为什么不整块出一个框：PowerPoint 的行距是段落级的，而视觉稿经常把不同字号的行
@@ -191,7 +200,7 @@ JS = r"""
           if (n.nodeType === 1 && n.tagName.toLowerCase() === 'br') groups.push([]);
           else groups[groups.length - 1].push(n);
         }
-        for (const g of groups) emitText(el, cs, base, g, op, false);
+        for (const g of groups) emitText(el, cs, base, g, op, flexy);
 
         // 行内的纯装饰色块（压在字上的删除线、高亮条）不能跟着文字被吞掉，
         // 单独出形状，且要画在文字之上。
@@ -226,7 +235,18 @@ JS = r"""
       flush();
     };
 
-    for (const c of pg.children) walk(c);
+    // 页面自己的底：纯色交给幻灯片背景，渐变和背景图截成一张铺底的图
+    const pcs = getComputedStyle(pg);
+    const solid = c => c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' ? c : '';
+    let bg = solid(pcs.backgroundColor);
+    for (let up = pg.parentElement; !bg && up; up = up.parentElement) bg = solid(getComputedStyle(up).backgroundColor);
+    if (pcs.backgroundImage !== 'none')
+      out.push({tag: 'page', cls: '', kind: 'img', src: '', cap: cap(pg), radius: 0, x: 0, y: 0, w: pb.width, h: pb.height});
+    const pbase = {tag: 'page', cls: '', x: 0, y: 0, w: pb.width, h: pb.height};
+    for (const n of pg.childNodes) {
+      if (n.nodeType === 1) walk(n);
+      else if (n.nodeType === 3 && n.textContent.trim()) emitText(pg, pcs, pbase, [n], 1, true);
+    }
     // ref：浏览器自己渲染出来的 innerText。它不经过上面任何一行提取逻辑，
     // 是校验丢字时唯一独立的对照源（已含 text-transform）。
     // svg/canvas 整块截成图片，里面的字本来就不进文本框，对照时先把它们藏掉。
@@ -234,29 +254,56 @@ JS = r"""
     hid.forEach(([n]) => { n.style.display = 'none'; });
     const ref = pg.innerText;
     hid.forEach(([n, d]) => { n.style.display = d; });
-    return {w: pb.width, h: pb.height, els: out, ref};
+    return {w: pb.width, h: pb.height, els: out, ref, bg};
   });
 }
 """
 
 
+# 只让被点名的那个元素可见：截出来是透明底，压在它上面的字和垫在它下面的卡片都不会被烤进去
+ISOLATE = """html, body { background: none !important; }
+* { visibility: hidden !important; transition: none !important; animation-play-state: paused !important; }
+[data-hd-cap="%(id)s"]%(deep)s { visibility: visible !important; }
+[data-hd-cap="%(id)s"] { color: transparent !important; -webkit-text-fill-color: transparent !important; }"""
+
+
 async def render(html, selector, asset_dir, scale):
+    """html 可以是一个文件，也可以是按顺序排好的文件列表（一页一个文件时）。"""
     from playwright.async_api import async_playwright
     os.makedirs(asset_dir, exist_ok=True)
+    pages = []
     async with async_playwright() as p:
         br = await p.chromium.launch()
-        pg = await br.new_page(viewport={"width": 1920, "height": 1080},
-                               device_scale_factor=scale)
-        await pg.goto("file://" + os.path.abspath(html))
-        await pg.wait_for_timeout(2500)
-        pages = await pg.evaluate(JS, selector)
-        for pi, page in enumerate(pages):          # SVG / canvas 单独截成 PNG
-            for e in page["els"]:
-                if e["kind"] == "svg":
-                    name = f"p{pi+1:02d}_{e['tagName']}{e['seq']}.png"
-                    await pg.locator(selector).nth(pi).locator(e["tagName"]).nth(e["seq"]) \
-                            .screenshot(path=os.path.join(asset_dir, name), omit_background=True)
-                    e["file"] = os.path.join(asset_dir, name)
+        pg = await br.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=scale)
+        for path in [html] if isinstance(html, str) else html:
+            await pg.goto(Path(path).resolve().as_uri())
+            try:
+                await pg.wait_for_load_state("networkidle", timeout=8000)
+            except Exception:
+                pass
+            await pg.evaluate("document.fonts && document.fonts.ready.then(() => 1)")
+            await pg.wait_for_timeout(1500)
+            for page in await pg.evaluate(JS, selector):
+                pages.append(page)
+                page["dir"] = os.path.dirname(os.path.abspath(path))
+                for n, e in enumerate(page["els"]):
+                    if not e.get("cap"):
+                        continue
+                    e["file"] = os.path.join(asset_dir, f"p{len(pages):02d}_{e.get('tagName') or e['tag']}{n}.png")
+                    loc = pg.locator(f'[data-hd-cap="{e["cap"]}"]')
+                    if e["tag"] == "page":                 # 页面底图：body 的背景会铺到整个画布上，不能照隔离的办法去掉
+                        css = "* { visibility: hidden !important; } [data-hd-cap=\"%s\"] { visibility: visible !important; color: transparent !important; }" % e["cap"]
+                    else:
+                        css = ISOLATE % {"id": e["cap"], "deep": ', [data-hd-cap="%s"] *' % e["cap"] if e["kind"] == "svg" else ""}
+                        if e["kind"] == "svg":             # 图表里的字用 currentColor 时要留住
+                            css = css.rsplit("\n", 1)[0]
+                    st = await pg.add_style_tag(content=css)
+                    try:
+                        await loc.screenshot(path=e["file"], omit_background=True, timeout=10000)
+                    except Exception as err:
+                        print(f"   ⚠️ 第 {len(pages)} 页有一块没截下来（{e['tag']}）：{str(err).splitlines()[0][:80]}")
+                        e["file"] = None
+                    await st.evaluate("s => s.remove()")
         await br.close()
     return pages
 
@@ -418,16 +465,30 @@ class Builder:
     def add_img(self, slide, e):
         k = self.k
         src = e.get("file") or e["src"]
-        if not src or src.startswith("data:"):
+        if not src:
             return None
+        src = src.split("?")[0]
         path = src if os.path.isabs(src) else os.path.normpath(os.path.join(self.html_dir, src))
         if not os.path.exists(path):
             print(f"   ⚠️ 找不到图片 {src}")
             return None
+        x, y, w, h = e["x"], e["y"], e["w"], e["h"]
+        crop = (0, 0)
+        nw, nh, fit = e.get("nw"), e.get("nh"), e.get("fit")
+        if not e.get("file") and nw and nh and w and h and fit in ("cover", "contain", "scale-down"):
+            px, py = [float(v[:-1]) / 100 if v.endswith("%") else .5 for v in (e.get("pos") or "50% 50%").split()[:2]]
+            if fit == "cover":                         # 翻成 PowerPoint 的原生裁切，对方还能自己挪
+                z = max(w / nw, h / nh)
+                crop = (1 - w / (nw * z), 1 - h / (nh * z))
+            else:
+                z = min(w / nw, h / nh)
+                x, y, w, h = x + (w - nw * z) * px, y + (h - nh * z) * py, nw * z, nh * z
         if e.get("radius", 0) >= 2:
             path = self.round_corners(path, e["radius"], e["w"])
-        pic = slide.shapes.add_picture(path, Pt(e["x"] * k), Pt(e["y"] * k),
-                                       Pt(e["w"] * k), Pt(e["h"] * k))
+        pic = slide.shapes.add_picture(path, Pt(x * k), Pt(y * k), Pt(w * k), Pt(h * k))
+        if any(crop):
+            pic.crop_left, pic.crop_right = crop[0] * px, crop[0] * (1 - px)
+            pic.crop_top, pic.crop_bottom = crop[1] * py, crop[1] * (1 - py)
         # box-shadow: rgba(...) 0 0 0 Npx 在视觉稿里通常是硬描边，翻译成图片边框
         m = re.match(r"rgba?\(([^)]+)\)\s+0px\s+0px\s+0px\s+([\d.]+)px", e.get("shadow") or "")
         if m:
@@ -440,7 +501,6 @@ class Builder:
     # ── 装配 ──────────────────────────────────────────────
     def run(self, pages):
         cfg = self.cfg
-        self.html_dir = os.path.dirname(os.path.abspath(cfg.html))
 
         if cfg.template:
             prs = Presentation(cfg.template)
@@ -464,12 +524,17 @@ class Builder:
             killed = []
 
         n_text = n_shape = n_img = 0
-        for page in pages:
+        for pi, page in enumerate(pages):
+            self.html_dir = page["dir"]
             slide = prs.slides.add_slide(layout)
             for sh in list(slide.shapes):           # 版式带来的空占位符不留在页面上
                 sh._element.getparent().remove(sh._element)
             if cfg.bg:
                 set_bg(slide, cfg.bg)
+            elif page.get("bg") and not cfg.template:   # 视觉稿自己的底色；套模板时底色归版式管
+                set_bg(slide, str(parse_color(page["bg"])[0]))
+            if pi < len(cfg.notes) and cfg.notes[pi]:
+                slide.notes_slide.notes_text_frame.text = cfg.notes[pi]
             for e in page["els"]:
                 if cfg.skip_class and cfg.skip_class in (e.get("cls") or "").split():
                     continue
@@ -574,16 +639,18 @@ def set_bg(slide, rgb_hex):
 
 def main():
     ap = argparse.ArgumentParser(description="视觉稿 HTML → 可编辑 PPTX（读渲染后坐标，不改 HTML）")
-    ap.add_argument("html")
+    ap.add_argument("html", nargs="?", help="所有页在一个 HTML 里时给这个")
+    ap.add_argument("--slides", help="一页一个 HTML 的目录，按文件名排序；每个文件的 <body> 就是一页")
+    ap.add_argument("--notes", help="演讲备注，JSON 数组，第 N 项给第 N 页")
     ap.add_argument("-o", "--out", required=True, help="输出 .pptx")
-    ap.add_argument("--selector", default=".slide, .s, section",
-                    help="每一页的 CSS 选择器（默认 '.slide, .s, section'）")
+    ap.add_argument("--selector",
+                    help="每一页的 CSS 选择器（单个 HTML 默认 '.slide, .s, section'；--slides 默认 body）")
     ap.add_argument("--template", help="以这个 .pptx 为基底，继承它的母版/版式/主题/色板")
     ap.add_argument("--layout", help="每页套用的版式名（配合 --template）")
     ap.add_argument("--skip-class", help="跳过带这个 class 的元素，例如 logo 由版式提供时填 logo")
     ap.add_argument("--font-latin", default="Microsoft YaHei", help="西文字体名")
     ap.add_argument("--font-ea", default="微软雅黑", help="东亚字体名")
-    ap.add_argument("--bg", help="每页底色，如 05070B；不给则用版式底色")
+    ap.add_argument("--bg", help="每页底色，如 05070B；不给就用视觉稿自己的底色，套模板时用版式底色")
     ap.add_argument("--asset-dir", help="SVG/圆角图的落地目录（默认 输出同级 _pptx_assets/）")
     ap.add_argument("--scale", type=int, default=3, help="SVG 截图倍数（默认 3）")
     ap.add_argument("--dump-json", help="把量到的元素清单写出来，便于排查")
@@ -594,7 +661,19 @@ def main():
     if cfg.layout and not cfg.template:
         sys.exit("❌ --layout 需要配合 --template 使用")
 
-    pages = asyncio.run(render(cfg.html, cfg.selector, cfg.asset_dir, cfg.scale))
+    if bool(cfg.html) == bool(cfg.slides):
+        sys.exit("❌ 给一个 HTML，或者用 --slides 给一页一个文件的目录，二选一")
+    if cfg.html and "DECK_MANIFEST" in open(cfg.html, encoding="utf-8").read():
+        sys.exit("❌ 这是 deck_index 的外壳，页面在它旁边的目录里。改用：--slides slides")
+    cfg.notes = json.load(open(cfg.notes, encoding="utf-8")) if cfg.notes else []
+    src = cfg.html
+    if cfg.slides:
+        src = sorted(str(p) for p in Path(cfg.slides).glob("*.html"))
+        if not src:
+            sys.exit(f"❌ {cfg.slides} 里没有 .html")
+    cfg.selector = cfg.selector or ("body" if cfg.slides else ".slide, .s, section")
+
+    pages = asyncio.run(render(src, cfg.selector, cfg.asset_dir, cfg.scale))
     if not pages:
         sys.exit(f"❌ 选择器 '{cfg.selector}' 一页都没匹配到")
     if cfg.dump_json:

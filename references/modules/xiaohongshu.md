@@ -5,12 +5,12 @@
 ## 规格
 
 - 画布 1242×1660（小红书常用的近似 3:4；精确 3:4 是 1080×1440，也可以用，字号按比例换算）。一篇最多 18 张。
-- 字号底线（1242 宽画布）：正文 ≥42px、标签 ≥32px，等于 1080 宽的 36/28。封面标题在信息流里只有约三分之一屏宽，要 ≥100px，两行内说完。
+- 字号底线：1242 宽画布上正文 42px、标签 32px（SKILL.md 那组 1080 宽的数按比例放大，`--kind xhs` 和 `xhs_render.py` 已内置）。封面标题在信息流里只有约三分之一屏宽，要 ≥100px，两行内说完。
 - 平台限制写进设计：图里不放外链、二维码、微信号、邮箱，要引导就写「GitHub 搜 xxx」「评论区说一声」；不写「最好」「行业第一」「唯一」这类绝对化宣称（「第一步」「第一个网页」这种序数不算；用户原话里的「最值的一笔」改成「值回票价的一笔」这类具体说法）；用了 AI 生成的画面，发布时按平台要求做内容声明；用了 CC BY 类图片，在图上或正文末写作者和许可。
 
 ## 先选范式（三方向门在这里的样子）
 
-三方向 = 三个范式，各出「封面＋一张最难的内页」，用 `xhs_render.py` 的 sheet.jpg 并排给用户；只做一张封面时，每个方向出一张封面。六个候选照 `directions.md` 构思，秒数轮盘在这 8 个范式里抽；最后挑出的三版要落在三个不同范式上。范式池是 `design-styles.md`「小红书图文（8种）」，总览 `assets/style-specimens/sheet-xhs.jpg`。
+三方向 = 三个范式，各出「封面＋一张最难的内页」，用 `xhs_render.py` 的 sheet.jpg 并排给用户；只做一张封面时，每个方向出一张封面。候选照 `directions.md` 构思，轮盘用 `style.py --draw xhs`（在这 8 个范式里抽两个）；三版落在三个不同范式上。先打开总览 `assets/style-specimens/sheet-xhs.jpg`，某一条的细节用 `style.py xhs-04` 看。
 
 | 内容 | 先想到 |
 |---|---|
@@ -26,7 +26,7 @@
 
 ## 从模板起步
 
-八个样张同时是模板：把 `$HD/assets/style-specimens/xhs/<编号>.html` 和 `_kit/xhs.css`、`_kit/xhs.js` 复制进项目（放在项目的 `_kit/` 下，路径就不用改），改字、换图、改 `:root` 的颜色。浏览器窗口 1200×750 打开是并排样张，其他宽度按真实尺寸排。
+八个样张同时是模板：把 `$HD/assets/style-specimens/xhs/<编号-名字>.html` 和 `_kit/xhs.css`、`_kit/xhs.js` 复制进项目（放在项目的 `_kit/` 下，路径就不用改），改字、换图、改 `:root` 的颜色。浏览器窗口 1200×750 打开是并排样张，其他宽度按真实尺寸排。
 
 - 一页一个 `<section class="xhs-page">`；连续长卷用 `<section class="xhs-strip" style="--n:3">`，宽 1242×N。
 - `_kit/xhs.js`：`XHS.number(总张数)` 写页码（封面加 `data-pageno="off"`）；`XHS.wire()` 画一条跨图连续的线，`XHS.perch()` 让对象站在线上，`XHS.straddle()` 把对象跨在第几道缝上。
@@ -43,11 +43,14 @@
 ## 出图与体检
 
 ```bash
-# $HD = 本 skill 的根目录（SKILL.md 所在目录），不是用户的项目目录
-python3 "$HD/scripts/xhs_render.py" 笔记.html --out 配图/ --jpg
+python3 "$HD/scripts/xhs_render.py" 笔记.html --out 配图/ --jpg                          # 切图＋小红书专项检查，改一次跑一次
+python3 "$HD/scripts/hd.py" drafts dir-1.html dir-2.html dir-3.html --kind xhs          # 三方向做完：体检、撞脸、查账
+python3 "$HD/scripts/hd.py" finish 笔记.html --kind xhs --project <项目名>              # 收工
 ```
 
-脚本逐页出 `01.png`…，长卷自动切张，再拼一张 `sheet.jpg`。它会查：字号低于底线、字出了页面、长卷里字跨缝、两段字压在一起（这四样是 ✗，退出码为 1）；字被图片或色块盖住、字和小色块挤在一起是 !：要么改掉，要么在交付说明里写为什么保留。有意叠放的元素加 `data-overlap-ok`。通用体检照常可跑，竖版要给全视口：`design_lint.py check … --viewport 1242x1660 --min-body 42 --min-label 32`（`compare`、`ledger check` 同样带 `--viewport 1242x1660`），署名、图注这类长标签的类名里带 `caption` 或 `credit`，体检才按标签算。没有 ✗ 不等于能交付，脚本查不出版式塌掉（网格挤成一列、图表没画出来），要逐张打开原尺寸 png 看，再看 sheet.jpg：标题末行孤字、页底组件撞页码、只有一行的正文按标签底线放过了、整组节奏是不是每张都一样。
+脚本逐页出 `01.png`…，长卷自动切张，再拼一张 `sheet.jpg`。它会查：字号低于底线、字出了页面、长卷里字跨缝、两段字压在一起（这四样是 ✗，退出码为 1）；字被图片或色块盖住、字和小色块挤在一起是 !：要么改掉，要么在交付说明里写为什么保留。有意叠放的元素加 `data-overlap-ok`；署名、图注这类长标签的类名里带 `caption` 或 `credit`，体检才按标签算。
+
+没有 ✗ 不等于能交付，脚本查不出版式塌掉（网格挤成一列、图表没画出来），要逐张打开原尺寸 png 看，再看 sheet.jpg：标题末行孤字、页底组件撞页码、只有一行的正文按标签底线放过了、整组节奏是不是每张都一样。
 
 ## 踩过的坑
 
@@ -55,14 +58,13 @@ python3 "$HD/scripts/xhs_render.py" 笔记.html --out 配图/ --jpg
 - 页面底部的卡片、数字条最容易撞上页码和页脚，最后一张尤其要看。
 - 样张模式整体缩放过，脚本里量宽度用 `offsetWidth`，不要用 `getBoundingClientRect()`，否则长卷的线只画了三分之一。
 - 页面脚本别用 `top`、`name` 当变量名，会撞浏览器全局，整块空白也不报错。
-- 小格子放不下 32px 的字，就合并成「其余 N 个」或只放图，不要为了塞进去把字缩小。
+- 小格子放不下标签下限的字，就合并成「其余 N 个」或只放图，不要为了塞进去把字缩小。
 
 ## 相关文件
 
 | 要做什么 | 读 |
 |---|---|
-| 八个范式的说明与样张 | `references/design-styles.md`「小红书图文」＋`assets/style-specimens/sheet-xhs.jpg` |
 | 模板源码与共用件 | `assets/style-specimens/xhs/`、`assets/style-specimens/xhs/_kit/README.md` |
 | 单张数据长图 | `references/modules/infographic.md` |
-| 封面要生图（不走 HTML 排版） | `references/scene-templates.md`「小红书配图」 |
+| 主角图从哪来（真图、生图） | `references/materials.md` |
 | 字体与中文排印 | `references/typography.md` |

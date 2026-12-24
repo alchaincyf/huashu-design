@@ -1,25 +1,11 @@
 /**
  * narration_stage.jsx · 解说驱动 Stage
  *
- * ╔══════════════════════════════════════════════════════════════════╗
- * ║  🛑 用这套工具之前必读：references/voiceover-pipeline.md         ║
- * ║                                                                  ║
- * ║  铁律 #1: 整片是一个连续的运动叙事，不是一组独立场景             ║
- * ║          You are not making 7 slides. You are directing 1 movie. ║
- * ║                                                                  ║
- * ║  铁律 #2: 选定 hero element 跨 scene 持续存在，不要每段一个新布局║
- * ║                                                                  ║
- * ║  铁律 #3: scene 之间禁止硬切（opacity 1→0/0→1）                  ║
- * ║          要 morph，不要 cut                                      ║
- * ║                                                                  ║
- * ║  失败模式 #1（本 skill v1 实战踩坑）：                           ║
- * ║          每个 Scene 各自独立 layout + cue 用 fade-up + scene 切换║
- * ║          整页 opacity 切换 = 带配音的 PowerPoint = 质感归零       ║
- * ║                                                                  ║
- * ║  正确做法：把 hero 直接放在 <NarrationStage> 子级（不进 Scene）  ║
- * ║          用 useNarration() 在 hero 里读 time/scene/cue 状态      ║
- * ║          hero 自己根据当前时间决定形态 → 跨 scene 连续运动       ║
- * ╚══════════════════════════════════════════════════════════════════╝
+ * 用法、解说稿格式、字幕和录制见 references/voiceover-pipeline.md。
+ *
+ * 一句话用法：把贯穿全片的 hero 直接放在 <NarrationStage> 子级（不进 <Scene>），
+ * 用 useNarration() 读 time / scene / cue，自己决定此刻的形态；<Scene> 只管那一段的辅助元素。
+ * 每段各自一套布局＋整页淡切，出来就是带配音的 PPT。
  *
  * 用法（inline 进 HTML 的 <script type="text/babel">）：
  *   const { NarrationStage, Scene, Cue, useNarration } = NarrationStageLib;
@@ -44,13 +30,16 @@
  *   );
  *
  * 时间源（自动二选一）：
- *   - 录视频模式（window.__recording === true）：走 window.__time（外部 driver 推帧）
+ *   - 录视频模式（window.__recording === true）：从 0 自己走时间，或由 window.__seek(t) 逐帧推进
  *   - 实播模式：走 <audio> 的 currentTime（用户点播放时和音频严格同步）
  *
  * 与 render-video.js 兼容：
  *   - tick 第一帧设 window.__ready = true
- *   - 录视频时检测 window.__recording 强制不播 audio、用 window.__time
+ *   - 录视频时检测 window.__recording，不挂 audio
  *   - 暴露 window.__totalDuration 给 driver 算总帧数
+ *
+ * 看某一刻的画面：打开 file:///…/demo.html?t=12.5，停在那一秒、不显示播放条；
+ * 或在页面里调 window.__seek(12.5)。
  *
  * 依赖：React 18 + ReactDOM 18 + Babel standalone（同 animations.jsx）
  */
@@ -85,25 +74,36 @@ const NarrationStageLib = (() => {
     children,
   }) {
     const audioRef = React.useRef(null);
-    const [time, setTime] = React.useState(0);
+    // ?t=秒：冻结在那一刻，截帧自检用
+    const tParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('t') : null;
+    const frozen = tParam !== null && tParam !== '' && isFinite(tParam) ? Number(tParam) : null;
+    const clamp = (t) => Math.max(0, Math.min(t, timeline.totalDuration));
+    const [time, setTime] = React.useState(frozen === null ? 0 : clamp(frozen));
     const [playing, setPlaying] = React.useState(false);
     const recording = typeof window !== 'undefined' && window.__recording === true;
+    const capturing = recording || frozen !== null;
 
     // 暴露给 render-video.js
     React.useEffect(() => {
       if (typeof window === 'undefined') return;
       window.__totalDuration = timeline.totalDuration;
-      window.__ready = true;
+      if (frozen === null) { window.__ready = true; return; }
+      const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; }));
+      document.fonts && document.fonts.ready ? document.fonts.ready.then(ready) : ready();
     }, [timeline.totalDuration]);
 
     // 时间 tick
     React.useEffect(() => {
       let raf;
+      if (frozen !== null) {
+        window.__seek = (t) => setTime(clamp(t));
+        return;
+      }
       if (recording) {
         // Seek-render（render-video-seek.js 注入 window.__seekRender）：冻结自驱时钟，
         // 由外部 window.__seek(t) 逐帧推进。每帧都是确定性 seek，不起 rAF。
         if (typeof window !== 'undefined' && window.__seekRender) {
-          window.__seek = (t) => setTime(Math.min(t, timeline.totalDuration));
+          window.__seek = (t) => setTime(clamp(t));
           return;
         }
         // 录视频模式：rAF wall-clock 自驱动从 0 开始
@@ -124,6 +124,10 @@ const NarrationStageLib = (() => {
         }
       } else {
         // 实播模式：跟随 audio.currentTime
+        window.__seek = (t) => {
+          if (audioRef.current) audioRef.current.currentTime = clamp(t);
+          setTime(clamp(t));
+        };
         const tick = () => {
           if (audioRef.current && !audioRef.current.paused) {
             setTime(audioRef.current.currentTime);
@@ -209,7 +213,8 @@ const NarrationStageLib = (() => {
       <NarrationContext.Provider value={ctx}>
         <div
           style={{
-            position: 'relative',
+            // 取帧和录制时钉在左上角，页面自己的留白、标题不会混进画面
+            ...(capturing ? { position: 'fixed', top: 0, left: 0 } : { position: 'relative' }),
             width,
             height,
             background,
@@ -220,7 +225,7 @@ const NarrationStageLib = (() => {
         >
           {children}
         </div>
-        {!recording && (
+        {!capturing && (
           <audio
             ref={audioRef}
             src={audioSrc}
@@ -228,7 +233,7 @@ const NarrationStageLib = (() => {
             onEnded={handleAudioEnded}
           />
         )}
-        {!recording && controls && (
+        {!capturing && controls && (
           <div
             style={{
               display: 'flex',
@@ -306,7 +311,8 @@ const NarrationStageLib = (() => {
           inset: 0,
           opacity: isActive ? 1 : 0,
           pointerEvents: isActive ? 'auto' : 'none',
-          transition: keepMounted ? 'opacity 0.2s' : undefined,
+          // transition 走真实时钟，逐帧截图时状态不确定，录制时关掉
+          transition: keepMounted && !window.__recording ? 'opacity 0.2s' : undefined,
         }}
       >
         {content}

@@ -9,15 +9,14 @@
 ## 何时用
 
 - 终渲60fps成片出来后、交付/混音前，跑一遍
-- SFX混音版出来后再跑一遍（onset核对只在有音轨时生效）
+- 用户要了声音：混音版出来后再跑一遍（onset核对只在有音轨时生效）
 - 改完大问题重渲后复检
 - 不要在试渲30fps阶段跑（分辨率/节奏未定，浪费调用）
 
 ## 怎么用
 
 ```bash
-cd 项目目录 && unset ALL_PROXY   # 脚本内已免疫代理，unset是双保险
-uv run ~/.claude/skills/huashu-design/scripts/cloud/ai-review-video.py \
+uv run "$HD/scripts/cloud/ai-review-video.py" \
   --video 成片.mp4 \
   --context 导演稿.md \      # 强烈建议带上：模型靠它区分「设计意图」和「bug」
   --yes                      # 确认视频段发送火山方舟（或 HUASHU_CLOUD_OK=1）
@@ -41,7 +40,7 @@ uv run ~/.claude/skills/huashu-design/scripts/cloud/ai-review-video.py \
 
 ## checklist与严重度
 
-①黑帧/渲染残缺 ②文字裁切/错字 ③元素重叠遮挡 ④叙事连贯（过渡按 camera-language.md §7 三层词汇识别：六式[流白/穿暗场/虚焦接力/黑场字卡/whip-pan/mask-wipe]、hidden-cut、travel[共享元素归位/字腔穿越]；裸切=未包装的硬切，记⚡）
+①黑帧/渲染残缺 ②文字裁切/错字 ③元素重叠遮挡 ④叙事连贯（转场按 motion-craft.md 第 6 节识别；分镜卡里没写理由的硬切记⚡）
 ⑤hero贯穿性 ⑥节奏死段（客观清单+模型判断刻意hold还是真死段）⑦音效打点（onset+画面事件核对）
 ⑧构图失衡/空白
 
@@ -58,8 +57,4 @@ uv run ~/.claude/skills/huashu-design/scripts/cloud/ai-review-video.py \
 - **「刻意hold vs 死段」是模型意见**：b-roll垫口播的长定格常被放行，成片独立观看时要自己再判
 - 调用失败（网络/key/额度）会如实写进报告头，绝不编造评审结果；失败段的时间范围会标出
 
-## 实测基准
-
-首跑对象：B00-前三分钟主线-SFX.mp4（210s）。模型自主发现幕间过渡问题和hero断点方向正确
-但把fade误报硬切；纯模型抓死段只中3/14，接入freezedetect后全覆盖。结论：客观检测层是
-这个闭环的下限保证，模型负责语义判断。
+客观检测（黑帧、静止段、音效时刻）是这一步的下限保证，模型负责语义判断：它单独找静止段会漏掉大半，也会把快速淡化误报成硬切。

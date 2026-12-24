@@ -108,7 +108,7 @@ function AndroidFrame({
         height,
         background: darkMode ? '#000' : '#fff',
       }}>
-        <div style={{ ...androidFrameStyles.statusBar, color: textColor }}>
+        <div data-lint-skip="" style={{ ...androidFrameStyles.statusBar, color: textColor }}>
           <span>{time}</span>
           <div style={androidFrameStyles.statusIcons}>
             <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor">

@@ -22,7 +22,7 @@ FX = HERE / 'fixtures'
 class LintFacts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        names = ['lint_slop.html', 'lint_reskin.html', 'lint_clean.html', 'lint_broken.html']
+        names = ['lint_slop.html', 'lint_reskin.html', 'lint_clean.html', 'lint_broken.html', 'lint_holes.html']
         cls.f = dict(zip(names, dl.collect([str(FX / n) for n in names])))
 
     def test_slop_hits_the_2026_clusters(self):
@@ -47,6 +47,11 @@ class LintFacts(unittest.TestCase):
         self.assertIn('图裂了', text)
         self.assertIn('正文字号', text)
         self.assertIn('对比度', text)
+
+    def test_empty_frames_and_cut_headline(self):
+        red, yellow = dl.judge(self.f['lint_holes.html'])
+        self.assertIn('空着的大框 1 个', '\n'.join(red))      # 有图形的框、只写「电话：待补」的小块都不算
+        self.assertIn('被屏幕底边切断', '\n'.join(yellow))
 
     def test_reskin_is_caught_by_layout_not_colour(self):
         a = dl.fingerprint(self.f['lint_slop.html'])
@@ -112,6 +117,20 @@ class SvgScale(unittest.TestCase):
         small = [x['text'] for x in f.get('bodySmall', [])]
         self.assertFalse(any('刚复习' in t for t in small), small)
         self.assertTrue(any('缩小的坐标轴' in t for t in small), small)
+
+
+class PixelContrast(unittest.TestCase):
+    """对比度以截图里的真实像素为准：真看不清的抓得到，没画出来的、装饰的、示意手机里的不冤枉。"""
+
+    def test_only_the_really_unreadable_text_goes_red(self):
+        f = dl.collect([str(FX / 'lint_pixels.html')])[0]
+        red, yellow = dl.judge(f)
+        text = '\n'.join(red)
+        self.assertIn('浅色渐变', text)            # 旧版遇到渐变底直接放过
+        for ok in ('深色渐变', '填充色', '●●●', '标了装饰', '画外', '滚到这里', '示意手机', '08'):
+            self.assertNotIn(ok, text)
+        self.assertEqual(len(red), 1, red)
+        self.assertIn('超大字快看不见了：「08」', '\n'.join(yellow))
 
 
 class LintEdgeCases(unittest.TestCase):

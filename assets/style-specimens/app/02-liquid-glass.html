@@ -5,18 +5,18 @@
 html,body{margin:0;width:1200px;height:750px;overflow:hidden}*{box-sizing:border-box}
 body{font-family:Inter,"Noto Sans SC",sans-serif;color:#fff;position:relative;background:linear-gradient(135deg,#0F2A63 0%,#2A56C8 35%,#18A5C9 65%,#7BE3C6 100%)}
 .blob{position:absolute;border-radius:50%;filter:blur(30px)}
-.glass{background:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.08));backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.18),0 12px 30px rgba(8,25,70,.28)}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.04));backdrop-filter:blur(22px) saturate(180%) brightness(.54);-webkit-backdrop-filter:blur(22px) saturate(180%) brightness(.54);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.18),0 12px 30px rgba(8,25,70,.28)}
 .ph{position:absolute;width:360px;height:760px;transform-origin:0 0;border-radius:52px;overflow:hidden;box-shadow:0 0 0 9px #0A1022,0 0 0 11px #4B5778,0 34px 70px rgba(5,15,50,.5)}
 .ph:before{content:"";position:absolute;top:11px;left:130px;width:100px;height:28px;border-radius:20px;background:#000;z-index:20}
 .sb{height:50px;padding:14px 30px 0;display:flex;justify-content:space-between;font-weight:600;font-size:15px;position:relative;z-index:5}
-.s1{background:linear-gradient(170deg,#FF9A5A 0%,#F45B8B 28%,#6A4CD6 62%,#143B8F 100%)}
-.s2{background:linear-gradient(170deg,#0F8F9E 0%,#18C0A8 45%,#E6F6A8 100%)}
+.s1{background:linear-gradient(170deg,#C4501E 0%,#C93A6E 28%,#5E42CC 62%,#143B8F 100%)}
+.s2{background:linear-gradient(170deg,#0A6E7C 0%,#12A08C 45%,#D3E88C 100%)}
 .s3{background:linear-gradient(190deg,#1B2A6B 0%,#4D4AC2 45%,#F27A9B 100%)}
 .big{font-size:84px;font-weight:700;letter-spacing:-3px;line-height:1;margin:6px 24px 0}
 .card{margin:14px 18px 0;border-radius:30px;padding:18px 20px}
-.lab{font-size:14px;font-weight:600;opacity:.9;letter-spacing:.04em}
+.lab{font-size:14px;font-weight:600;letter-spacing:.04em}
 .tab{position:absolute;left:24px;right:24px;bottom:26px;height:64px;border-radius:34px;display:flex;justify-content:space-around;align-items:center;font-size:14px;font-weight:600;z-index:6}
-.tab span{padding:9px 16px;border-radius:24px}.tab .on{background:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.tab span{padding:9px 16px;border-radius:24px}.s2 .tab{backdrop-filter:blur(22px) saturate(180%) brightness(.34);-webkit-backdrop-filter:blur(22px) saturate(180%) brightness(.34)}.tab .on{background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
 .round{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
 .hr{display:flex;justify-content:space-between;font-size:16px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.22)}
 .hr:last-child{border:0}
@@ -45,7 +45,7 @@ body{font-family:Inter,"Noto Sans SC",sans-serif;color:#fff;position:relative;ba
   <div class="lab" style="margin-bottom:10px">逐小时</div>
   <div style="display:flex;gap:10px;justify-content:space-between">
    <div class="glass" style="flex:1;border-radius:22px;padding:12px 0;text-align:center;font-size:15px">06<br><b style="font-size:22px">1.1</b></div>
-   <div class="glass" style="flex:1;border-radius:22px;padding:12px 0;text-align:center;font-size:15px;background:rgba(255,255,255,.4)">07<br><b style="font-size:22px">1.4</b></div>
+   <div class="glass" style="flex:1;border-radius:22px;padding:12px 0;text-align:center;font-size:15px;background:rgba(255,255,255,.18)">07<br><b style="font-size:22px">1.4</b></div>
    <div class="glass" style="flex:1;border-radius:22px;padding:12px 0;text-align:center;font-size:15px">08<br><b style="font-size:22px">1.6</b></div>
    <div class="glass" style="flex:1;border-radius:22px;padding:12px 0;text-align:center;font-size:15px">09<br><b style="font-size:22px">1.3</b></div>
   </div>

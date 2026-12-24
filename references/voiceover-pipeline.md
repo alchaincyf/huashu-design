@@ -1,49 +1,22 @@
-# Voiceover Pipeline · 解说驱动动画
+# 解说驱动的动画
 
-> 把动画从「无声画面 + 后期配音」升级为「**先有解说词，再按音频实测时长驱动画面**」的工作流。
-> 适用：5-20 分钟概念解说视频、教程视频、长篇知识科普。
->
-> 配套 `references/animation-best-practices.md` 使用——本文件管 **怎么把解说和画面对上**，
-> animation-best-practices 管 **每一帧画面怎么动**。
+先有解说稿和配音，再按实测时长做画面。适合 1–20 分钟的概念解说、教程、科普。1 分钟以内的短片一般不需要：做完无声动画再单独配一段音就行。
 
----
+每一帧怎么动看 `motion-craft.md`，写法和取帧看 `motion-stage.md`，这里只管解说和画面怎么对上。
 
-## 🛑 铁律 · 在写一行代码之前必读
+## 画面怎么跟着解说走
 
-> **强调多少遍都不够：解说动画的失败模式 #1 是做成了带配音的 PowerPoint。**
+最常见的失败是**做成带配音的 PPT**：每段一套新布局，元素统一上浮，换段时整页淡切。解说是连续的，画面也得是连续的：
 
-### 第一条 · 整片是一个连续的运动叙事，不是一组独立场景
+- **选一两个主角从头演到尾。** 讲「md 和 html」，就让这两个词一直在屏幕上：对峙、一个变大一个退到角落、反过来、中间出现「≠」、落到最终位置。每段是它们的一次状态变化，不是换一屏。
+- **段落边界只在稿子里，不在画面上。** 上一段的主体变形、移位进入下一段。
+- **`<Scene>` 只管这一段的辅助元素**（数据、引用）。它们错峰进来，退场和下一段重叠，不要一刀切。
+- **关键句之前停 0.3–0.5 秒**，让观众先看见，再触发 `cue`。
+- **别出现连续 3 秒以上什么都没变的画面。** 解法是让主角或内容往前推进一步，不是给所有东西加呼吸缩放。留给阅读的停顿、关键结果前和收尾的静止是设计出来的，保留。
 
-PowerPoint 是 7 张幻灯片。我们做的是 **1 段持续 X 分钟的电影**。
+开工前答得出这三个问题再写代码：主角是什么，它在每一段是什么状态，段与段之间怎么变过去。
 
-**身份切换**：
-- ❌ 你不是「在做 7 个 scene 的内容」
-- ✅ 你是「在屏幕上让一个或几个 hero element 演 X 分钟的戏」
-
-**视觉骨架 = 一个或几个贯穿全片的 hero element**：
-- 它从 t=0 出现，到结束才离场
-- 每个 cue 是它的**状态变化**（位置 / 大小 / 颜色 / 透视 / 形态），不是「换一个新元素」
-- scene 边界在剧本里有，**在画面里不应该有**——观众看不出"这是第 3 个 scene"，只看到一段连续的运动
-
-**反例（本 skill v1 实战踩坑 · 2026-05-10）**：
-- 7 个 `<Scene>` 各自独立 layout，scene 切换 = 整页 opacity 1→0 切到下一页
-- 每个 cue = `opacity: p, transform: translateY((1-p)*30px)`（fade-up 单调使用）
-- 结果：观众看完第一反应「像一页页 keynote」，整片质感归零
-
-**正确模式**：
-- 选定 1-2 个 hero element（如本文章 demo 应选「md」「html」两个字符作为骨架）
-- 这两个字符**从片头到片尾**一直在屏幕上
-- 每段「scene」实际是 hero element 的一次状态变化
-  - opening：两字符在屏幕中央对峙
-  - md-side：md 变大变粗占据画面，html 退到角落小字；数据围绕 md 涌入
-  - html-side：html 反转为主角；md 退到角落
-  - the-real-question：两字符回到中央，但中间出现「≠」分隔
-  - the-split：两字符向两侧推开，中间空白展开
-  - activity-proof：两字符在 timeline 上交替闪烁
-  - closing：两字符落地为最终答案位置
-- 这样整片是「md 和 html 在屏幕上演了 X 分钟」，不是 7 张独立 PPT
-
-**最小实现骨架**（直接抄改）：
+**最小骨架**（主角直接放在 `<NarrationStage>` 下面，不进 `<Scene>`）：
 
 ```jsx
 // ── Step 1: 定义 hero 在每个 scene 的目标状态（位置/大小/不透明度）──
@@ -78,20 +51,17 @@ const HeroAnchor = () => {
   const md   = lerpPos(from.md,   to.md,   t);
   const html = lerpPos(from.html, to.html, t);
 
-  // 加 subtle breathing 让任意一帧都有运动（对应铁律第三条）
-  const breath = 1 + Math.sin(time * 0.6) * 0.012;
-
   const renderHero = (label, pos, color) => (
     <div style={{
       position: 'absolute', left: `${pos.x}%`, top: `${pos.y}%`,
-      transform: `translate(-50%, -50%) scale(${pos.scale * breath})`,
+      transform: `translate(-50%, -50%) scale(${pos.scale})`,
       opacity: pos.opacity, color, fontSize: 360, fontWeight: 800,
       lineHeight: 1, willChange: 'transform, opacity', pointerEvents: 'none',
     }}>{label}</div>
   );
   return <>
-    {renderHero('md',   md,   '#1B4965')}
-    {renderHero('html', html, '#C04A1A')}
+    {renderHero('md',   md,   'var(--a)')}
+    {renderHero('html', html, 'var(--b)')}
   </>;
 };
 
@@ -110,55 +80,6 @@ const App = () => (
 **完整可运行参考**：`demos/md-html-narration/md-html-demo.html`（3 分 21 秒，7 段，21 cue，已实战验证）
 
 另一个完整示例：`demos/voiceover-demo/`（`script.md` 解说稿 + `什么是token.html`，含 [[cue:…]] 标记与 gap 设置）。
-
-### 第二条 · 场景之间不能「硬切」
-
-| 错误模式（PowerPoint slop） | 正确模式（电影感） |
-|---|---|
-| scene A 整体 `opacity 1→0` 同时 scene B `opacity 0→1` | scene A 的核心元素 **morph 进** B（位置/大小/颜色平滑变换） |
-| 每个 scene 独立 layout，元素出现/消失 | 元素在屏幕上**持续存在**，只是位置和形态在变 |
-| `keepMounted=false`，scene 切换瞬间组件被卸载 | hero 用 `keepMounted=true`，跨 scene 共享 DOM 节点 |
-| 字幕条/数据卡片各自 fade in fade out | 字幕条作为画面唯一的"非 hero" 入场，hold 后**配合 hero 的运动一起退出** |
-
-实现层面：
-- **共享元素跨 scene** → 把 hero 提到 `<NarrationStage>` 直接子级，**不放在任何 `<Scene>` 里**
-- 用 `useNarration()` hook 在 hero 里读 `time`、`scene`、`isCueTriggered`，自己根据当前时间决定形态
-- `<Scene>` 只用来管那些只在该段出现的辅助元素（数据卡、引用块等），并且**这些辅助元素也不要硬切**——出场用 expoOut + stagger，退场用 fade overlap 跟下一段叠
-
-### 第三条 · 每一帧画面都必须有运动
-
-**自检方法**：在录制中**任意截一帧**（不是 cue 触发那一秒）。
-- 如果画面看起来「**完全静止**」→ 错。回去加底层运动（background drift / hero subtle scale / camera pan / parallax）
-- 永远有一个**底层运动**在跑（即使不是焦点）：
-  - hero element 的 `scale: 1 ↔ 1.02` 5 秒呼吸循环
-  - 背景 `translateX: 0 ↔ -20px` 缓慢漂移
-  - 数据卡片入场后保留 `translateY` 微抖（Perlin noise）
-- 一个完全静止的画面 = PowerPoint slop
-
-### 第四条 · Easing / Stagger / Hold 是底线
-
-| 项 | 必须 | 禁止 |
-|---|---|---|
-| Easing | `expoOut` 主轴（`cubic-bezier(0.16, 1, 0.3, 1)`），`overshoot` 强调，`spring` 落位 | `linear`、`ease`、CSS 默认 |
-| 多元素入场 | 30ms stagger（每个晚 30ms 进） | 一刀切全部出现 |
-| 关键 cue 前 | hold 0.3-0.5s 让观众"看见"（前一段元素先静止 0.3s，再触发 cue） | 一段说完无缝切下一段 |
-| 收尾 | 戛然而止，最后一帧 hold 1s | fade to black |
-
-详细规则参考 `animation-best-practices.md` 的 §1-§4。
-
-### 自检 · 第一观众反应
-
-做完拿给一个没看过的人看（或自己 24 小时后再看），**他们的第一反应**是什么？
-
-| 反应 | 评级 | 行动 |
-|---|---|---|
-| 「这是带配音的 PPT」 | 失败 | 回去重做 |
-| 「画面跟着声音在切换」 | 不及格 | 缺连续叙事，hero element 不存在或没贯穿 |
-| 「这个东西在动」 | 合格 | 但没记忆点 |
-| 「我想看完」 | 良 | 节奏对了 |
-| 「这一段我想截图」 | great | 你做到了 |
-
----
 
 ## 工作流（高层）
 
@@ -193,7 +114,7 @@ const App = () => (
 ```markdown
 ---
 title: 什么是 LLM
-voice: S_JSdgdWk22   # 可选，覆盖 .env 默认音色
+voice: zh_female_xiaohe_uranus_bigtts   # 可选，覆盖 .env 默认音色
 speed: 1.0           # 可选，0.5-2.0
 gap: 0.4             # 段间静音秒数，默认 0.3
 ---
@@ -325,7 +246,7 @@ const { NarrationStage, Scene, Cue, useNarration } = NarrationStageLib;
   timeline={TIMELINE}                  // timeline.json 内容
   audioSrc="_narration/voiceover.mp3"  // 相对当前 HTML 的路径
   width={1920} height={1080}
-  background="#f5f1e8"
+  background="var(--bg)"
   controls={true}                      // 实播时显示底部播放条
 >
   {/* hero element：跨 scene 持续存在 —— 直接放在 NarrationStage 子级 */}
@@ -358,7 +279,7 @@ NarrationStage 自动检测 `window.__recording`：
 - **实播模式**（默认）：跟随 audio 元素的 currentTime，用户暂停/拖动 seek 都能同步
 - **录视频模式**（render-video.js 设置 `window.__recording = true`）：rAF wall-clock 自驱动从 0 开始，暴露 `window.__seek(t)` 给 render-video.js 复位
 
-## 三个脚本
+## 脚本
 
 | 脚本 | 输入 | 输出 |
 |---|---|---|
@@ -394,14 +315,14 @@ DOUBAO_TTS_VOICE_ID=zh_female_xiaohe_uranus_bigtts
 ## 标准工作流（10 步）
 
 1. **写解说稿**：解说稿是源代码。先把整段口播写完整，标段标题 `## scene-id`，关键句前加 `[[cue:xx]]`
-2. **跑 narrate-pipeline**：`node scripts/narrate-pipeline.mjs --script script.md --out-dir _narration --yes`（`--yes`=确认文本发送豆包TTS）
+2. **跑 narrate-pipeline**：`node "$HD/scripts/narrate-pipeline.mjs" --script script.md --out-dir _narration --yes`（`--yes`=确认文本发送豆包TTS）
 3. **听整段 voiceover.mp3**：节奏不对回去改稿。**这一步决定整片质量上限**
-4. **🛑 设计前先回答铁律**：hero element 是什么？它在每段是什么状态？跨场景怎么 morph？答不上不要写代码
-5. **写动画 HTML**：用 NarrationStage + 一个或几个 hero element 跨 scene 演戏
+4. **先定主角**：答得出上面三个问题再往下走
+5. **写动画 HTML**
 6. **实播预览**：浏览器打开 HTML，点 ▶ Play，听画面+解说同步
-7. **第一观众自检**：用上面「自检 · 第一观众反应」表打分。失败回到 Step 4 重做
-8. **录视频**：`bash scripts/render-narration.sh demo.html --timeline=_narration/timeline.json`（自动录无声 MP4 + 混入 voiceover）
-9. **可选 BGM**：在 render-narration 加 `--bgm-mood=educational`（或 tech / tutorial 等）
+7. **看帧**：每段开头、每个 cue 触发后各截一张（`demo.html?t=秒`），再从头看一遍；像「画面跟着声音在切换」就回到第 4 步
+8. **录视频**：`bash "$HD/scripts/render-narration.sh" demo.html --timeline=_narration/timeline.json --seek`（逐帧渲染＋混入人声；≥45 秒要先有 `direction-approved.md`）
+9. **配乐**（用户要了再加）：在 render-narration 加 `--bgm-mood=educational`（或 tech / tutorial 等）
 10. **交付**：浏览器 HTML（实时演示用）+ 最终 MP4（发布用）
 
 ## 异常处理
@@ -421,6 +342,3 @@ DOUBAO_TTS_VOICE_ID=zh_female_xiaohe_uranus_bigtts
 - **纯 BGM 视频**：用 `add-music.sh` 加预设 BGM
 - **真人录音替换 TTS**：把 `voiceover.mp3` 替换成真人录音，timeline 自己手写或用 ffprobe 测段时长 + 工具脚本生成 → 流程其余部分通用
 
----
-
-**最后一次提醒**：写代码前回到铁律。**别做带配音的 PowerPoint**。

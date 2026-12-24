@@ -22,6 +22,9 @@
  *   </Stage>
  *
  * 在Sprite子组件里用 useSprite() 读当前片段进度。
+ *
+ * 看某一刻的画面：打开 file:///…/anim.html?t=3.5，停在 3.5 秒、不显示控制条；
+ * 或在页面里调 window.__seek(3.5)。
  */
 
 (function() {
@@ -163,8 +166,15 @@
   };
 
   function Stage({ duration = 10, width = 1920, height = 1080, fps = 60, loop = true, children, bgColor = '#fff' }) {
-    const [time, setTime] = useState(0);
-    const [playing, setPlaying] = useState(true);
+    // ?t=秒：冻结在那一刻，截帧自检用
+    const tParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('t') : null;
+    const frozen = tParam !== null && tParam !== '' && isFinite(tParam) ? Number(tParam) : null;
+    // 冻结取帧和录制时画面占满视口，不给控制条留位置
+    const capturing = frozen !== null || (typeof window !== 'undefined' && !!window.__recording);
+    const clamp = (t) => Math.max(0, Math.min(t, duration - 0.001));
+
+    const [time, setTime] = useState(frozen === null ? 0 : clamp(frozen));
+    const [playing, setPlaying] = useState(frozen === null);
     const [scale, setScale] = useState(1);
     const rafRef = useRef(null);
     const startTimeRef = useRef(performance.now());
@@ -179,14 +189,27 @@
     useEffect(() => {
       function updateScale() {
         const vw = window.innerWidth;
-        const vh = window.innerHeight - 56;
+        const vh = window.innerHeight - (capturing ? 0 : 56);
         const s = Math.min(vw / width, vh / height);
         setScale(s);
       }
       updateScale();
       window.addEventListener('resize', updateScale);
       return () => window.removeEventListener('resize', updateScale);
-    }, [width, height]);
+    }, [width, height, capturing]);
+
+    useEffect(() => {
+      window.__totalDuration = duration;
+      // render-video.js 就绪后会调 __seek(0) 再继续播，所以录制时只跳时间；平时跳过去就停住
+      window.__seek = (t) => {
+        setTime(clamp(t));
+        if (!window.__recording) setPlaying(false);
+      };
+      if (frozen !== null) {
+        const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; }));
+        document.fonts && document.fonts.ready ? document.fonts.ready.then(ready) : ready();
+      }
+    }, [duration]);
 
     useEffect(() => {
       // Seek-render mode (render-video-seek.js sets window.__seekRender): freeze the
@@ -194,7 +217,6 @@
       // window.__seek(t). No rAF self-drive here — every frame is a deterministic seek.
       if (typeof window !== 'undefined' && window.__seekRender) {
         window.__ready = true;
-        window.__seek = (t) => setTime(Math.min(t, duration - 0.001));
         return;
       }
       if (!playing) return;
@@ -283,7 +305,7 @@
             </div>
           </div>
 
-          <div style={stageStyles.controls}>
+          {!capturing && <div style={stageStyles.controls}>
             <button
               style={stageStyles.button}
               onClick={() => setPlaying(p => !p)}
@@ -306,7 +328,7 @@
               <div style={{ ...stageStyles.scrubberFill, width: `${progress * 100}%` }} />
               <div style={{ ...stageStyles.scrubberHandle, left: `${progress * 100}%` }} />
             </div>
-          </div>
+          </div>}
         </div>
       </TimeContext.Provider>
     );

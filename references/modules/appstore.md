@@ -88,7 +88,7 @@ python3 "$HD/scripts/appstore_shots.py" <id 或名字…> --out refs/appstore   
 
 三个方向各出**前三张**（就是搜索结果里那一眼），用各自的 `search-preview.jpg` 上下并排给用户，旁边一句这个方向的策略（例：「连幅，一条潮位曲线贯穿三张」「一张一色，界面全部离开机身」「不放界面，三句话三个大字」）。六个候选照 `references/directions.md` 构思；现实参照就用上面 `appstore_shots.py` 取到的图。三个方向要在骨架上不同：机身怎么处理、连不连幅、底色策略，至少两项不一样。选定后才做全套。
 
-`design_lint.py compare` 在这里比的是每个方向的前三张本身（不含预览页的灰边）：底色取第一张，标题字体取第一张里最大的字。它只查撞没撞，三个方向好不好，把三张 `sheet.jpg` 上下并排自己看。
+撞没撞用 `python3 "$HD/scripts/design_lint.py" compare dir-1.html dir-2.html dir-3.html` 查，它在这里比的是每个方向的前三张本身（不含预览页的灰边）：底色取第一张，标题字体取第一张里最大的字。三个方向好不好，把三张 `sheet.jpg` 上下并排自己看。
 
 ## 从模板起步
 
@@ -102,7 +102,6 @@ python3 "$HD/scripts/appstore_shots.py" <id 或名字…> --out refs/appstore   
 ## 出图与体检
 
 ```bash
-# $HD = 本 skill 的根目录
 python3 "$HD/scripts/appstore_render.py" 宣传图.html --out appstore-out/        # 默认 1320×2868
 ```
 
@@ -114,7 +113,7 @@ python3 "$HD/scripts/appstore_render.py" 宣传图.html --out appstore-out/     
 - `sheet.jpg`：节奏是不是每张都一样（同一个位置的标题、同一个位置的机身，连着六张）；相邻两张构图有没有换
 - 连幅：接缝两边单看各自成不成立；机身跨缝时，界面里的大字别正好被缝切开（脚本不查 `data-ui` 里的字，要自己看）
 
-打磨环和外观账本照常走（SKILL.md 窄桥 6 与收工四件事）。
+通用体检的字号标准是给网页定的，不套在这里；改一轮看一轮用 `polish.py shot 宣传图.html`，记一笔打磨记录。收工记外观账：`python3 "$HD/scripts/design_lint.py" ledger add 宣传图.html --project <项目名>`。
 
 ## 预览视频（要做的话）
 

@@ -7,11 +7,13 @@ learn.py — 让 huashu-design 每做一个项目就更懂这个用户一点。
                  在仓库里手工编辑，本命令不写它。
   本机私有      ~/.huashu-design/experience.md（HUASHU_DESIGN_HOME 可改位置）—— 这台机器的用户：
                  他的原话、他的品味、只在一个项目里见过的观察。永不分发。
+                 主目录写不了（工作区沙箱）时自动改记在当前目录的 .huashu-design/，读的时候两处合并。
 
 用法：
   python3 scripts/learn.py [主题…]            开工前：读这个用户的偏好 + 与主题相关的经验
-  python3 scripts/learn.py add "…" --kind preference|observed|verified|superseded \
-          --topics deck,color --evidence "原话/项目/文件/测量" [--do "下次怎么做"] [--project 名]
+  python3 scripts/learn.py --brief [主题…]    同上，一行一条、不带证据（hd.py start 用这个）
+  python3 scripts/learn.py add '用户说「太素了」，适用：落地页' --kind preference \
+          --topics web,color --evidence '项目名/文件名，日期' [--do "下次怎么做"] [--project 名]
   python3 scripts/learn.py harvest <项目目录>   收工后：列出项目里能当证据的东西，以及该不该记的判据
   python3 scripts/learn.py status
   python3 scripts/learn.py -- status            主题词恰好叫 add/harvest/status 时，用 -- 隔开
@@ -21,11 +23,12 @@ learn.py — 让 huashu-design 每做一个项目就更懂这个用户一点。
 
 import argparse
 import json
-import os
 import re
 import sys
 from datetime import date
 from pathlib import Path
+
+import _home
 
 KINDS = {
     'preference': '用户亲口说的——必须引用原话；对这个用户一直成立，直到他改口',
@@ -44,12 +47,12 @@ HEAD = """# 本机经验（huashu-design）
 """
 
 
-def home() -> Path:
-    return Path(os.environ.get('HUASHU_DESIGN_HOME') or Path.home() / '.huashu-design')
-
-
 def local_file() -> Path:
-    return home() / 'experience.md'
+    return _home.homes()[0] / 'experience.md'
+
+
+def local_entries():
+    return [e for f in _home.files('experience.md') for e in entries(f, 'local')]
 
 
 class LearnError(Exception):
@@ -81,7 +84,7 @@ def recall(topics):
     def match(e):
         return not want or any(t in [x.lower() for x in e['tags']] or t in e['body'].lower() for t in want)
 
-    local = entries(local_file(), 'local')
+    local = local_entries()
     shipped = entries(SHIPPED, 'shipped')
     prefs = [e for e in local if e['kind'] == 'preference']
     rest = [e for e in local if e['kind'] not in ('preference', 'superseded') and match(e)] + \
@@ -102,6 +105,40 @@ def recall(topics):
     return '\n\n'.join(parts)
 
 
+MEDIA = [{'web', 'landing', 'dashboard', '落地页', '网页'}, {'deck', 'ppt', 'slides'}, {'app', 'ios', 'miniprogram', '小程序'},
+         {'info', 'infographic', 'report', '信息图'}, {'xhs', '小红书'}, {'motion', 'video', 'animation', '动画', '视频'}, {'appstore'}, {'cover', '封面'}]
+
+
+def brief(topics, width=170):
+    """开工用的一行一条：去掉证据，只留原话和下次怎么做；写明只属于别的媒介的先不列，免得几十条全灌进来。"""
+    want = {t.lower() for t in topics}
+    mine = set().union(*[m for m in MEDIA if m & want]) | want
+
+    def line(e):
+        got = [re.sub(r'^- (原话|发现|下次)：', '', l).strip() for l in e['body'].split('\n') if re.match(r'- (原话|发现|下次)：', l)]
+        s = ' → '.join(got) or re.sub(r'\s+', ' ', e['body'].split('\n', 1)[-1]).strip()
+        return f'- {e["id"] or e["head"].split(" ")[0]} ' + (s if len(s) <= width else s[:width] + '…')
+
+    def other_medium(e):
+        tags = {x.lower() for x in e['tags']}
+        return any(m & want for m in MEDIA) and any(m & tags for m in MEDIA) and not tags & mine
+    local, out = local_entries(), []
+    prefs = [e for e in local if e['kind'] == 'preference']
+    show = [e for e in prefs if not other_medium(e)]
+    if prefs:
+        skipped = len(prefs) - len(show)
+        out.append(f'他的偏好 {len(prefs)} 条（他的原话，直到改口都成立；写明只用于某类物料的别外溢）' + (f'，{skipped} 条只讲别的媒介，没列' if skipped else ''))
+        out += [line(e) for e in show]
+    else:
+        out.append('他的偏好：还没有记录')
+    hit = lambda e: want & {x.lower() for x in e['tags']}  # noqa: E731
+    rest = [e for e in local if e['kind'] not in ('preference', 'superseded') and hit(e)] + [e for e in entries(SHIPPED, 'shipped') if hit(e)]
+    if rest:
+        out += ['踩过的坑'] + [line(e) for e in rest]
+    cut = any(x.endswith('…') for x in out)
+    return '\n'.join(out) + (f'\n（截断的看全文：python3 "{Path(__file__).resolve()}" {" ".join(topics)}）' if cut else '')
+
+
 def add_entry(kind, topics, text, evidence, todo=None, project=None):
     if kind not in KINDS:
         raise LearnError('learn.py add 需要 --kind ' + '|'.join(KINDS) + '\n' +
@@ -115,17 +152,18 @@ def add_entry(kind, topics, text, evidence, todo=None, project=None):
         raise LearnError('learn.py add 需要 --evidence：原话、项目和文件、测量结果——没人能核对的条目只是传言')
     if kind == 'preference' and not re.search(r'[「“"]', text):
         raise LearnError('preference 必须引用用户原话：用「…」或 "…" 括起来')
-    f = local_file()
-    f.parent.mkdir(parents=True, exist_ok=True)
-    prev = f.read_text(encoding='utf-8') if f.exists() else HEAD
-    n = 1 + max([0] + [int(e['id'][1:]) for e in entries(f, 'local') if e['id']])
+    n = 1 + max([0] + [int(e['id'][1:]) for e in local_entries() if e['id']])
     block = [f'## L{n} · {date.today().isoformat()} · {kind} · topics: {", ".join(tags)}', '',
              f'- {"原话" if kind == "preference" else "发现"}：{text.strip()}']
     if todo:
         block.append(f'- 下次：{todo.strip()}')
     block.append(f'- 证据：{evidence.strip()}' + (f'（{project}）' if project else ''))
-    f.write_text(prev.rstrip() + '\n\n' + '\n'.join(block) + '\n', encoding='utf-8')
-    return f'已记下  L{n} → {f}'
+
+    def write(f):
+        prev = f.read_text(encoding='utf-8') if f.exists() else HEAD
+        f.write_text(prev.rstrip() + '\n\n' + '\n'.join(block) + '\n', encoding='utf-8')
+    f, note = _home.save('experience.md', write)
+    return f'已记下  L{n} → {f}{note}'
 
 
 def harvest(project: Path):
@@ -142,9 +180,9 @@ def harvest(project: Path):
     demos = sorted((project / 'design-demos').glob('dir-*.html')) if (project / 'design-demos').is_dir() else []
     if demos:
         lines.append(f'design-demos：{len(demos)} 个完整方向' + ('（另有缩略图 thumbs.html）' if (project / 'design-demos' / 'thumbs.html').exists() else ''))
-    ledger = home() / 'ledger.jsonl'
-    if ledger.exists():
-        mine = [l for l in ledger.read_text(encoding='utf-8').splitlines()
+    ledgers = _home.files('ledger.jsonl')
+    if ledgers:
+        mine = [l for f in ledgers for l in f.read_text(encoding='utf-8').splitlines()
                 if l.strip() and json.loads(l).get('project_dir') == str(project.resolve())]
         lines.append(f'外观账本：本项目 {len(mine)} 条' + ('' if mine else '——交付了却没记账？跑 design_lint.py ledger add'))
     lines += ['', '再把对话里他说过的话找出来——逐字引用。', '',
@@ -160,12 +198,12 @@ def harvest(project: Path):
 
 
 def status():
-    f = local_file()
-    local = entries(f, 'local')
+    f = '、'.join(map(str, _home.files('experience.md'))) or local_file()
+    local = local_entries()
     shipped = entries(SHIPPED, 'shipped')
     by = {k: sum(1 for e in local if e['kind'] == k) for k in KINDS}
     s = (f'本机 {f}' + (f'（{len(local)} 条：偏好 {by["preference"]}、观察 {by["observed"]}、'
-                        f'已验证 {by["verified"]}、已取代 {by["superseded"]}）' if f.exists() else '（还没有）'))
+                        f'已验证 {by["verified"]}、已取代 {by["superseded"]}）' if local else '（还没有）'))
     return s + f'\n随 skill 分发 {len(shipped)} 条，在 references/experience.md'
 
 
@@ -193,6 +231,8 @@ def main(argv=None):
             if len(argv) < 2:
                 raise LearnError('用法：learn.py harvest <项目目录>')
             print(harvest(Path(argv[1])))
+        elif argv and argv[0] == '--brief':
+            print(brief(argv[1:]))
         elif argv and argv[0] == 'status':
             print(status())
         else:

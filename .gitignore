@@ -33,6 +33,8 @@ _style-research/
 # Demo 大视频（用 GitHub Releases 分发，不进仓库膨胀）
 demos/**/*.mp4
 __pycache__/
+.pytest_cache/
+.huashu-design/
 .last-update-check
 
 # 配乐按需下载（scripts/get-bgm.sh），不进仓库

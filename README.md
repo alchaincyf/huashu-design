@@ -32,9 +32,11 @@ npx skills add alchaincyf/huashu-design
 
 > 📣 **已改为 MIT 协议。** 自 2026-05-14 起本 skill 完全开源（[MIT License](LICENSE)），个人和**商用都免费**，无需事先授权。原「个人使用免费、企业商用需授权」的条款已作废。([查看变更](#license))
 
-> 🆕 **3.5：微信小程序来了，设计完能交给 WorkBuddy 做成真小程序。** 新增小程序模块，按 2026 年 11 月的微信规格设计（胶囊、导航栏、tabBar、5:4 转发卡片、主包 2MB），每个方向先想清楚它从哪被打开：群聊卡片、扫码，还是「最近使用」。定稿后一条命令导出交付包：750 宽逐屏截图、app.json 骨架、设计参数和体检。在 WorkBuddy 里可以接着把它做成原生小程序，实测 Hy4 flash 照交付包做出 6 页，主流程能点通。另外新增展示板组件（三种构图）、断网可开的离线打包，截图和体检脚本在 WorkBuddy 里也能直接跑。
+> 🆕 **4.0：强模型放开手脚，轻量模型有台阶可上。** 主文件和手册重写了一遍：只有结果是死的（事实对、资产真、方向由你选、字读得见、交之前亲眼看过），怎么做到交给模型自己；不想从白纸开始的，一条命令拿到三份做到位的样张和逐屏填空表。互相打架、重复、没人用的规则清掉了。开工、初稿体检、收工各只要一条命令；可编辑 PPT 改成直接写原生 PPTX，图表能在 PowerPoint 里右键改数据；找图先出带编号的候选总览，看过再下载；动画默认不带声音。
 
-> 🆕 **3.4：App 原型换了一套想法，新增 App Store 宣传图。** 走查两届 App Store Awards 的 90 个入围作品，提炼出八条界面范式（各带样张）：先定「这个 App 管的事在现实里长什么样」，再画屏。新增商店宣传图模块（1320×2868，连幅、破框、搜索结果预览）。参考改成「看原图、量数字、借一层不借一身」，做完和参照并排对回去。界面里该是图的地方放真的图：自带生图的环境（Codex、豆包、WorkBuddy）直接生成，Claude Code、DeepSeek Harness 借本机 Codex 或你给的生图 API，不再用 emoji 和占位块顶替。
+> **3.5：微信小程序来了，设计完能交给 WorkBuddy 做成真小程序。** 新增小程序模块，按 2026 年 11 月的微信规格设计（胶囊、导航栏、tabBar、5:4 转发卡片、主包 2MB），每个方向先想清楚它从哪被打开：群聊卡片、扫码，还是「最近使用」。定稿后一条命令导出交付包：750 宽逐屏截图、app.json 骨架、设计参数和体检。在 WorkBuddy 里可以接着把它做成原生小程序，实测 Hy4 flash 照交付包做出 6 页，主流程能点通。另外新增展示板组件（三种构图）、断网可开的离线打包，截图和体检脚本在 WorkBuddy 里也能直接跑。
+
+> **3.4：App 原型换了一套想法，新增 App Store 宣传图。** 走查两届 App Store Awards 的 90 个入围作品，提炼出八条界面范式（各带样张）：先定「这个 App 管的事在现实里长什么样」，再画屏。新增商店宣传图模块（1320×2868，连幅、破框、搜索结果预览）。参考改成「看原图、量数字、借一层不借一身」，做完和参照并排对回去。界面里该是图的地方放真的图：自带生图的环境（Codex、豆包、WorkBuddy）直接生成，Claude Code、DeepSeek Harness 借本机 Codex 或你给的生图 API，不再用 emoji 和占位块顶替。
 
 > **3.1：新增小红书图文。** 一组 3:4 竖图的八种范式——标本志、贴纸本、索引、长卷、日报、集换卡、留白、信息图，每个样张同时是能直接改的模板；一条命令切成成图，顺手查字号、出界、长卷跨缝和压字。[看样张](#设计方向顾问)
 
@@ -202,8 +204,8 @@ dsh plugin --profile desktop add github:alchaincyf/huashu-design
 | 能力 | 交付物 | 典型耗时 |
 |------|--------|----------|
 | 交互原型（App / Web） | 单文件 HTML · 真 iPhone bezel · 可点击 · Playwright 验证 | 10–15 min |
-| 演讲幻灯片 | HTML deck（浏览器演讲）+ 可编辑 PPTX（文本框保留） | 15–25 min |
-| 时间轴动画 | MP4（25fps / 60fps 插帧）+ GIF（palette 优化）+ BGM | 8–12 min |
+| 演讲幻灯片 | 原生可编辑 PPTX（文字、图表都能改）或 HTML deck（浏览器演讲，自动出 PDF） | 15–25 min |
+| 时间轴动画 | MP4（25fps / 60fps 插帧）+ GIF（palette 优化）· 默认无声，要配乐音效说一声 | 8–12 min |
 | 设计变体 | 3+ 并排对比 · Tweaks 实时调参 · 跨维度探索 | 10 min |
 | 信息图 / 可视化 | 印刷级排版 · 可导 PDF/PNG/SVG | 10 min |
 | 小红书图文 / 封面 | 3:4 一组图（≤18 张）· 8 种范式模板 · 长卷连续滑动 · 一条命令切图并体检 | 10–15 min |
@@ -245,9 +247,9 @@ Stage + Sprite 时间片段模型 · `useTime` / `useSprite` / `interpolate` / `
 
 <p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v2.0/c3-motion-design.gif" width="100%"></p>
 
-### HTML Slides → 可编辑 PPTX
+### 幻灯片：原生 PPTX 或 HTML deck
 
-HTML deck 浏览器演讲 · `html2pptx.js` 读 DOM 的 computedStyle 逐元素翻译成 PowerPoint 对象 · 导出的是**真文本框**，PPT 里双击即可编辑。
+要在 PowerPoint / WPS 里改的，直接写原生 PPTX：真文本框、能右键「编辑数据」的原生图表、每页带讲稿备注。要现场讲、视觉和动效优先的，做 HTML deck，自动出 PDF；已经有 HTML 视觉稿又想要能改的，`pptx_from_rendered.py` 按渲染后的坐标逐元素转成 PowerPoint 对象。
 
 <p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v2.0/c2-slides-pptx.gif" width="100%"></p>
 
@@ -269,11 +271,9 @@ HTML deck 浏览器演讲 · `html2pptx.js` 读 DOM 的 computedStyle 逐元素�
 
 <p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v2.0/c6-expert-review.gif" width="100%"></p>
 
-### Junior Designer 工作流
+### 只停两次
 
-不闷头做大招：先写 assumptions + placeholders + reasoning，尽早 show 给你，再迭代。理解错了早改比晚改便宜 100 倍。
-
-<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v2.0/w2-junior-designer.gif" width="100%"></p>
+开工最多三问，三个方向摆出来等你选，其余一口气做到打磨完成。替你定的事写成假设，交付时一条条列出来。你说「不用选方向，直接做完」，它就一次都不停。
 
 ### 品牌资产协议 5 步硬流程
 
@@ -313,7 +313,7 @@ HTML deck 浏览器演讲 · `html2pptx.js` 读 DOM 的 computedStyle 逐元素�
 - `/slides/slide-06b-darwin-flow.html` · 完全独立视觉语言的对照案例
 - `/slides/slide-03b-deepseek-cover.html` · AI slop vs 真实设计师视角的对比页
 
-详细 cinematic patterns 见 `references/cinematic-patterns.md`。
+骨架、分镜和镜头怎么定见 `references/motion-craft.md`。
 
 ---
 
@@ -341,7 +341,7 @@ A/B 测试（v1 vs v2，各跑 6 agent）：**v2 的稳定性方差比 v1 低 5 
 
 - 先对话澄清 + 主动索要参考（名字 / logo / 品牌色 / 喜欢的参考站），只问一轮
 - 取齐内容必需的真图（公共领域 / 免版权，脚本一键抓），再开工
-- **三套逻辑各出两个候选，共六个**：① 最佳设计师（两位气质不同的设计师，用他们的思维从头做）② 现实参照（两件**同媒介**的获奖作品——做 App 找 App、做 deck 找出版物；`scripts/ref_board.py` 先截图亲眼看，再拆网格、字号比和色彩比例）③ 秒数轮盘（`date +%S` 取秒，在产出形态对应的分区和中文东亚分区各抽一号，先看样张再动手）
+- **三套逻辑各出两个候选，共六个**：① 最佳设计师（两位气质不同的设计师，用他们的思维从头做）② 现实参照（两件**同媒介**的获奖作品——做 App 找 App、做 deck 找出版物；`scripts/ref_board.py` 先截图亲眼看，再拆网格、字号比和色彩比例）③ 秒数轮盘（`scripts/style.py --draw` 在产出形态对应的分区和中文东亚分区各抽一条，自动避开你最近交付的同类，先看样张再动手）
 - **六个候选 → 挑三版做完整稿**：单看够好、彼此不一样、不撞你最近的项目；没选上的三个作为备选告诉你，看中哪个再做
 - **绝不让你在没看到视觉时盲选风格**——摆出来就停，看着选
 - 底层是 **92 种 HTML 原生风格库**，每种配一张样张和源码（`assets/style-specimens/`），作弹药，不是教条
@@ -352,19 +352,17 @@ A/B 测试（v1 vs v2，各跑 6 agent）：**v2 的稳定性方差比 v1 低 5 
 
 - **经验**：`scripts/learn.py` 开工前带出你说过的品味原话（「太素了」「A 的结构加 C 的颜色」）和过去的教训，收工时把值得记的记下来；记录前会告诉你，不想记可以拒绝
 - **外观账本**：每次交付记一笔「长什么样」（底色、色板、字体、版式骨架，连同项目名和所在路径），下个项目主动避开——单个项目看都不错、放在一起却长得像，这种单调靠它管
-- **打磨环**：`scripts/polish.py` 把页面按原尺寸逐屏截图，模型看着自己的截图改一轮再交；它会报「连续几屏只有文字和框」这类事实，打磨记录空着也会提醒。轻量模型或脚本报警时走稳妥轨道（`references/steady-track.md`）：从样张改起、先写逐屏稿、每屏从形式菜单里挑
+- **打磨环**：`scripts/polish.py` 把页面按原尺寸逐屏截图，模型看着自己的截图改一轮再交；它会报「连续几屏只有文字和框」这类事实，打磨记录空着也会提醒
 - **设计体检**：`scripts/design_lint.py` 只量能核对的事实——图裂了、字小到读不了、对比度不够、控制台报错是红灯；全大写小标签、「A · B · C」这类顺手的模板装饰是黄灯；三版是不是换皮、和最近的项目撞没撞，`compare` 和 `ledger check` 来查。好不好看归你判断，它不打分
 - 这些记录只存在你本机的 `~/.huashu-design/`，不随 skill 分发，删掉文件夹就全部忘记
 
-### Junior Designer 工作流
+### 什么是死的，什么是活的
 
-默认工作模式，贯穿所有任务：
+模型在变强，skill 不该变成天花板。所以规则分两种：
 
-- 开工前 show 问题清单一次性发给用户，等批量答完再动手
-- HTML 里先写 assumptions + placeholders + reasoning comments
-- 尽早 show 给用户（哪怕只是灰色方块）
-- 填充实际内容 → variations → Tweaks 这三步分别再 show 一次
-- 交付前用 Playwright 肉眼过一遍浏览器
+- **窄桥只管结果**：事实先核实、品牌用真资产、三个方向由你选、不编数据、字读得见、交之前看过自己的截图。哪家模型都一样
+- **其余都是参考**：手册、风格库、样张、脚本用来省弯路。模型有更好的想法就按它的做，不用先把手册读全
+- **稳妥轨道**：轻量模型、看不了图、第一稿平庸时，`hd.py steady` 挑三份彼此拉得开的样张当起点，配一张逐屏填空表，从好东西改起，不从白纸硬写
 
 ### 反 AI slop 规则
 
@@ -422,7 +420,7 @@ huashu-design/
 ├── SKILL.md                 # 主文档（给 agent 读）
 ├── README.md                # 中文 README（默认，本文件）
 ├── README.en.md             # 英文 README
-├── test-prompts.json        # 手动冒烟提示词（8 条）
+├── test-prompts.json        # 手动冒烟提示词
 ├── assets/                  # Starter Components
 │   ├── animations.jsx       # Stage + Sprite + Easing + interpolate
 │   ├── ios_frame.jsx        # iPhone 15 Pro bezel
@@ -431,16 +429,18 @@ huashu-design/
 │   ├── browser_window.jsx
 │   ├── deck_stage.js        # HTML 幻灯片引擎
 │   ├── deck_index.html      # 多文件 deck 拼接器
+│   ├── pptx_kit.py          # 原生 PPTX 的小工具：中文字体、满版裁切图、原生图表、备注
 │   ├── design_canvas.jsx    # 并排变体展示
-│   ├── showcases/           # 24 个预制样例（8 场景 × 3 风格，索引见 INDEX.md）
 │   ├── style-specimens/     # 92 种风格的样张（html 源码 + jpg）与分区总览；xhs/ 的样张同时是模板；paradigm/ 是 8 条 App 界面范式
 │   ├── appstore/            # App Store 宣传图模板
 │   └── bgm-*.mp3            # 6 首场景化背景音乐（不随安装下载，首次用到时自动取）
 ├── references/              # 按任务深入读的子文档
-│   ├── animation-pitfalls.md
+│   ├── motion-craft.md      # 动画怎么讲怎么动：骨架表、分镜、缓动、镜头
+│   ├── motion-hyperframes.md / motion-stage.md / motion-audio.md  # 两条渲染路线和声音
 │   ├── directions.md        # 三方向：六个候选 → 挑三版
 │   ├── polish-loop.md       # 打磨环：逐屏截图、看图、改一轮
 │   ├── steady-track.md      # 稳妥轨道：样张起步、逐屏稿、形式菜单
+│   ├── runtimes.md          # 各家 agent 环境的差异，开工命令自动打印对应一节
 │   ├── design-styles.md     # 92 种 HTML 原生风格库（网页 20 + PPT 20 + 信息图 20 + App 12 + 中文与东亚 12 + 小红书 8）
 │   ├── modules/             # 网页 / deck / 信息图 / 小红书 / App Store 宣传图 / 动画 六个模块手册
 │   ├── app-paradigms.md     # App 界面八条范式：两届 App Store Awards 入围作品的拆解与取图 id
@@ -449,7 +449,12 @@ huashu-design/
 │   ├── critique-guide.md
 │   ├── video-export.md
 │   └── ...
-├── scripts/                 # 导出工具链
+├── scripts/                 # 工具链
+│   ├── hd.py                # 统一入口：start 开工 / drafts 初稿体检 / finish 收工 / steady 稳妥轨道
+│   ├── style.py             # 风格库按编号取一条，或抽秒数轮盘
+│   ├── steady.py            # 稳妥轨道的起点：三份样张＋逐屏填空表
+│   ├── fetch_images.py      # 开放许可真图：先出候选总览，看过再下载
+│   ├── pptx_preview.py      # PPTX 逐页出图＋事实检查
 │   ├── render-video.js      # HTML → MP4
 │   ├── xhs_render.py        # 小红书图文 → 3:4 成图 + 体检
 │   ├── appstore_shots.py    # 拉真实 App 的商店截图拼成参考板

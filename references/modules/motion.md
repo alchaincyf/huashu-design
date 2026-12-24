@@ -1,73 +1,84 @@
 # 模块 · 动画 / 视频 / 宣传片
 
-时间轴驱动的一切走这里：HTML 动画、产品功能演示、launch film、带解说的概念视频、导出 MP4/GIF。这是本 skill 能力最多的模块，所以它有自己的路由。先过 SKILL.md 的窄桥（三方向门照走，初稿形态是方向板），再按这份手册做。
+时间轴驱动的一切走这里：HTML 动画、产品演示、宣传片、带解说的概念视频、导出 MP4/GIF。三方向硬门照走，初稿形态是方向板。
 
-## 先判断是哪种片子
+## 读什么
 
-| 片子 | 主线 | 必读 |
-|---|---|---|
-| 短动画 / 概念演示（<1 分钟，无解说） | 下面「通用流程」 | `storyboard-basics.md` → `animation-pitfalls.md` → 后端文件 |
-| 产品 UI 是主角（功能演示、商单、界面展示） | 通用流程＋UI 展示 | `ui-demo-animation.md`（截图运镜 vs HTML 重建决策树、UI 展示八式）＋`assets/cursor.jsx` |
-| launch film / 品牌宣传片（「Apple 级」预期） | 三方向方向板 → 选定后写万字导演稿 | `launch-film-director-notes.md`、`cinematic-patterns.md` |
-| 带解说的长视频（≥1 分钟、讲清一个概念） | 解说驱动：先写解说稿再做画面 | `voiceover-pipeline.md`＋`assets/narration_stage.jsx` |
-| 素材很多且同质（20+ 截图/作品，要表达规模） | 画廊式场景 | `hero-animation-case-study.md`、`apple-gallery-showcase.md` |
-| 想看多个版本 / 多平台分发 | 多视角并行 | `multi-perspective-parallel-case-study.md` |
+所有片子都读 `references/motion-craft.md`（怎么讲、怎么动、镜头、转场、分镜卡），再加一个后端文件。一支短动画读到这里就够了，别的按需加：
 
-## 通用流程
-
-1. **三方向方向板**：每方向 1 张方向板——hero 关键帧的真实 HTML 静帧截图 ×1–2＋色板条＋一句气质定位＋参照作品名。不是三支成片，但必须是渲出来的画面（`references/directions.md`）。三个方向的差异落在运动语言和材料上，不只是颜色。
-2. **分镜卡**：任何动画开工前先出轻量分镜卡，每一镜先是一张会动的封面（`storyboard-basics.md` §5 的格式，含 [CAMERA] 列和验收帧号）。≥20s 的片子分镜卡写进 `导演稿.md`，并写**视觉密度条款**——只写叙事和运镜的导演稿会产出线框稿（`animation-best-practices.md` §6.5）。
-3. **镜头语言**：zoom / pan / 转场等镜头级运动先读 `camera-language.md`（预算制、镜间语法），实现看 `gsap-recipes.md` §9。
-4. **选后端**（下表），写动画。动手前必读 `animation-pitfalls.md`。
-5. **看帧**：关键时刻截帧，真的去看——裁切、碰撞、空帧、只在纸面上成立的节奏。每次换场后的第一秒也要截。
-6. **声音**：默认交付带 SFX＋BGM 的 MP4（下文「声音」）。
-7. **导出与校验**（下文「导出」）。
-
-## 后端
+| 片子 | 再读 |
+|---|---|
+| 主角是产品界面（功能演示、商单） | `ui-demo-animation.md`：用截图运镜还是重建界面、界面怎么演 |
+| 宣传片 / launch film | `launch-film-director-notes.md`：把分镜卡加厚成导演稿 |
+| 带解说、讲清一个概念（≥1 分钟） | `voiceover-pipeline.md`：先写稿和配音，再按实测时长做画面 |
+| 几十张同类作品要一起展示 | `gallery-wall.md` |
+| 用户要音效或配乐 | `motion-audio.md` |
 
 | 后端 | 什么时候用 | 读 |
 |---|---|---|
-| **HyperFrames**（新动画默认） | 要渲染成片、要确定性、要 60fps | `hyperframes-backend.md`（选型边界、合成契约、老 demo 迁移）＋`gsap-recipes.md` |
-| **Stage + Sprite**（`assets/animations.jsx`） | 单文件交付、纯交互演示、弱 runtime | `animations.md` |
-| 解说驱动（`assets/narration_stage.jsx`） | 带配音的长视频 | `voiceover-pipeline.md` |
+| **HyperFrames**（默认） | 要成片视频 | `motion-hyperframes.md` |
+| **Stage** | 交付双击能开的单文件、装不了 npm、带解说 | `motion-stage.md` |
 
-手写 Stage / Sprite（不用 `animations.jsx`）时必须实现两件事，否则录视频必出问题：tick 第一帧同步设 `window.__ready = true`；检测到 `window.__recording === true` 时强制 `loop = false`。
+## 流程
 
-## 两个最常见的失败
+1. **方向板**：每个方向做一张 1920×1080 的 HTML，放 1–2 个关键帧的真实画面、色板、一句气质、参照作品。跑 `python3 "$HD/scripts/hd.py" drafts dir-1.html dir-2.html dir-3.html --kind deck`，看过改过再摆给用户选。三版要差在怎么讲、怎么动、用什么材料，只换颜色不算。主角是同一个产品界面时，三版是同一份素材的三种拍法。
+2. **分镜卡**：选定后写，格式和灰盒关键帧见 `motion-craft.md` 第 3 节。
+3. **做动画**，一镜做完就看一镜，别攒到最后。
+4. **看帧**：截每镜的验收时刻，加上每次换场后的第一秒、开头和末帧，打开原图看——裁切、碰撞、空帧、发糊、字小。最伤的三处写进 `polish-log.md`，改完再截，至少两轮。
 
-- **带配音的 PowerPoint**：每个 scene 各自独立 layout＋文字 fade-up＋整页 opacity 切换。整片应该是一个连续的运动叙事：选 1–2 个 hero element 跨 scene 持续存在，每段是它的状态变化，scene 之间 morph 不切（`voiceover-pipeline.md`「铁律」）。
-- **画面里画伪 chrome**：底部进度条、时间码、版权署名条和 Stage 自带的 scrubber 撞车。画面只放叙事内容（`animation-pitfalls.md` §11）。
+   ```bash
+   npx hyperframes snapshot --at 0,1.8,3.8,7.6,19.9 --no-end -o frames@qa     # HyperFrames
+   # Stage：打开 anim.html?t=3.8 就停在那一刻，批量截图命令见 motion-stage.md
+   ```
+5. **看连起来的样子**：先渲一条草片，每秒抽一帧拼成一张，检查节奏有没有起伏、有没有哪段一直没变化。
 
-## 声音（默认带）
+   ```bash
+   ffmpeg -y -i 草片.mp4 -vf "fps=1,scale=384:-1,tile=5x4" -frames:v 1 总览@qa.png
+   ```
+6. **渲终版、校验、交付**（下节）。
 
-无声版本是半成品。BGM＋SFX 双轨同时做，只做 BGM 是三分之一的完成度。
+选定方向之后，除非用户明说要多个完整版本，否则只做一支。要做多版时每版单独开工，互相不看对方的稿，不然会越做越像。
 
-- SFX 按 `audio-design-rules.md` 设计 cue 清单，用 `assets/sfx/<category>/*.mp3`（37 个预制，`sfx-library.md`）；发布 hero 约 6 个/10s，工具演示 0–2 个/10s；`scripts/sfx-cues.sh` 打点
-- BGM：`scripts/add-music.sh`（6 首场景化配乐）
-- 交付前 `ffprobe -select_streams a` 确认有音轨
-- 用户说「不要音频」「纯画面」「我自己配音」才跳过
+## 导出和校验
 
-## 导出
+| 动画是怎么写的 | 命令 |
+|---|---|
+| HyperFrames | `npm run check` → `npm run render -- --fps 60 --output 成片.mp4` |
+| Stage / NarrationStage | `node "$HD/scripts/render-video-seek.js" anim.html --duration=12 --fps=60` |
+| 手写 CSS 动画、Lottie | `node "$HD/scripts/render-video.js" anim.html --duration=12`（实时录，25fps） |
+| 带解说 | `bash "$HD/scripts/render-narration.sh" demo.html --timeline=_narration/timeline.json --seek` |
 
-- HyperFrames：`npm run check`（五门审计，暗色电影风加 `--no-contrast`）→ `npx hyperframes render --fps 60` → `scripts/verify-video.sh`
-- 自研管线：`scripts/render-video.js`（25fps 中间产物）或 `scripts/render-video-seek.js --fps=60`（逐帧 seek，真 60fps、无黑帧，走 Stage 时钟时用）→ `scripts/convert-formats.sh` 派生 60fps MP4 和调色板优化 GIF
-- 带解说：`bash "$HD/scripts/render-narration.sh" demo.html --timeline=_narration/timeline.json [--bgm-mood=educational]`（内部调 `scripts/mix-voiceover.sh` 混人声；单独混音也可以直接用它）
-- 终渲后可选 AI 看片评审（云能力，自备 key、显式确认，见 SECURITY.md）：`uv run "$HD/scripts/cloud/ai-review-video.py" --video <成片> --context 导演稿.md --yes`；无 key 用 `scripts/verify-video.sh` 截帧人工看（`ai-video-review.md`）
-- 完整说明：`video-export.md`
+HyperFrames 的时间轴是暂停的，别拿 `render-video*.js` 去录，只会得到一张不动的图。
 
-**水印**：动画产出默认带「Created by Huashu-Design」（幻灯片、信息图、原型、网页一律不加）；第三方品牌的非官方致敬动画加前缀「非官方出品 · 」；用户说不要就去掉。模板见 `video-export.md` 末节。
+渲完都跑一次校验，再打开首帧和末帧看一眼：
 
-**Gate**：≥45s 的长片渲染前，`scripts/design-gate-hook.sh` 会查 `direction-approved.md`，缺文件就拦下渲染；用户明说跳过时用 `SKIP_DESIGN_GATE=1` 放行。
+```bash
+bash "$HD/scripts/verify-video.sh" 成片.mp4 --duration=20 --fps=60 --width=1920 --height=1080
+```
+
+它查分辨率、时长、黑帧和音轨；没有音轨只是提示，动画默认就是无声的（带解说的照常带人声）。要 GIF、要压小、要竖屏或透明底，见 `video-export.md`。有视频理解模型的 key 时，可以再请它看一遍成片（`ai-video-review.md`）。
+
+最后 `python3 "$HD/scripts/hd.py" finish 动画.html 成片.mp4 --kind motion --project 名`，查成片、查打磨记录、记外观账。
+
+**≥45 秒的片子**，渲染前项目目录里要有 `direction-approved.md`。自带的渲染脚本缺了会直接停下；用户明说不用选方向，命令前加 `SKIP_DESIGN_GATE=1`。HyperFrames 渲染自己确认文件在。
+
+**署名**：只有动画默认带一行「Created by Huashu-Design」，用户说不要就去掉；拿第三方品牌做的非官方作品，前面加「非官方出品 · 」。放右下角，11px 等宽小字，约 40% 透明度，颜色跟着底色深浅走。
+
+## 收工自检
+
+- [ ] 骨架是选过的，缩略图并排能看出快慢；高潮不在最后一秒
+- [ ] 随手暂停三帧：一个主角、活跃元素不超过三个、能当封面
+- [ ] 关键结果前有停顿；结尾停在清晰的全景末帧，没有淡出
+- [ ] 每个接缝的转场都是选过的，换场处没有空白帧
+- [ ] 每次运镜都答得出「替观众回答了什么」，没有连着拉出推进
+- [ ] 默认缓动不是匀速；成组入场有错峰；停顿里没有残余的漂移
+- [ ] 画面里没有假进度条、时间码、章节编号
+- [ ] 角标、字幕在每一场底色上都看得见；没有方框字
+- [ ] 素材是真的：真截图、真数据、真 logo
+- [ ] 推近的画面里，字和图都没糊
+- [ ] 视频校验通过，首末两帧亲眼看过
+- [ ] 替用户定的事（片长、画幅、无声、文案）交付时列出来
 
 ## 起手组件
 
-| 文件 | 用途 |
-|---|---|
-| `assets/animations.jsx` | Stage＋Sprite＋useTime＋Easing＋interpolate |
-| `assets/narration_stage.jsx` | NarrationStage＋Scene＋Cue＋Subtitles（解说驱动） |
-| `assets/cursor.jsx` | 产品演示里的光标：四种形状、弧线轨迹、点击涟漪、帧确定 |
-| `assets/ios_frame.jsx`、`android_frame.jsx`、`macos_window.jsx`、`browser_window.jsx` | 设备与窗口外壳 |
-
-## 引擎层（预留）
-
-这个模块的方法（导演判断、运动语言、节奏、声音设计）和执行引擎（渲染、出声、校验）是分开的两层。上面列的是现有引擎；以后接入新的引擎时，接在「后端」表和「声音」「导出」两节里，方法层的文件不用跟着改。
+`assets/animations.jsx`（Stage）、`assets/narration_stage.jsx`（解说）、`assets/cursor.jsx`（光标：弧线、点击涟漪）、`assets/browser_window.jsx` / `macos_window.jsx` / `ios_frame.jsx` / `android_frame.jsx`（设备外壳）。

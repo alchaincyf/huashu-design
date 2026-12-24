@@ -7,7 +7,7 @@
  * - 左右点击区域导航
  * - slide counter (当前/总数)
  * - localStorage持久化当前slide
- * - Speaker notes postMessage (支持外层渲染)
+ * - Speaker notes postMessage（只发给外层窗口，自己不显示；要看得见的备注用 deck_index.html，按 N）
  * - Hash导航 (#slide-5 跳到第5张)
  * - Print-to-PDF支持 (Cmd+P / Ctrl+P 一页一slide)
  * - 自动给每个slide添加 data-screen-label

@@ -1,14 +1,14 @@
 #!/bin/bash
-# sfx-cues.sh — 按cue表给无声视频打SFX点（B00阶跃b-roll实战沉淀，2026-07-17）
+# sfx-cues.sh — 按cue表给视频打SFX点；视频原有的音轨（配音、配乐）保留
 #
-# 用法：bash sfx-cues.sh <无声视频.mp4> <cue表.tsv> <输出.mp4> [--dur=秒]
+# 用法：bash sfx-cues.sh <视频.mp4> <cue表.tsv> <输出.mp4> [--dur=秒]
 #
 # cue表格式（TSV，#开头为注释）：
 #   秒数<TAB>sfx相对路径（相对assets/sfx/）<TAB>音量dB
 #   例：63.0	impact/brand-stamp.mp3	-13
 #
 # 音量基准（轻SFX垫口播下）：whoosh类-16 / tick类-15 / impact类-12；纯动画成品可整体+4dB
-# cue密度参考 audio-design-rules.md 配方（b-roll垫底≈1个/9s，只打结构性节点）
+# 密度和选音见 references/motion-audio.md
 
 set -e
 SFX_DIR="$(cd "$(dirname "$0")/../assets/sfx" && pwd)"
@@ -17,7 +17,7 @@ TABLE="${2:?缺cue表}"
 OUT="${3:?缺输出路径}"
 DUR=""
 for a in "$@"; do case "$a" in --dur=*) DUR="${a#*=}";; esac; done
-[ -z "$DUR" ] && DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$IN" | cut -d. -f1)
+[ -z "$DUR" ] && DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$IN")
 
 INPUTS=(-i "$IN")
 FILTER=""; MIX=""; i=1
@@ -33,9 +33,13 @@ while IFS=$'\t' read -r t f db || [ -n "$t" ]; do
 done < "$TABLE"
 N=$((i-1))
 [ "$N" = "0" ] && { echo "✗ cue表为空"; exit 1; }
+TRACKS=$N
+if [ -n "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$IN" | head -1)" ]; then
+  MIX="[0:a:0]$MIX"; TRACKS=$((N+1))
+fi
 
 ffmpeg -y -loglevel error "${INPUTS[@]}" \
-  -filter_complex "${FILTER}${MIX}amix=inputs=${N}:normalize=0,apad=whole_dur=${DUR}[aout]" \
+  -filter_complex "${FILTER}${MIX}amix=inputs=${TRACKS}:normalize=0,apad=whole_dur=${DUR}[aout]" \
   -map 0:v -map "[aout]" -c:v copy -c:a aac -b:a 192k -shortest "$OUT"
 
 echo "✓ ${N}个cue → $OUT"

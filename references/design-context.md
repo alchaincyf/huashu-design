@@ -1,213 +1,31 @@
-# Design Context：从已有上下文出发
+# 从已有的东西出发
 
-**这是这个skill最重要的one thing。**
+> 什么时候读：用户手里有 design system、代码库、上线的产品、Figma 稿或参考网站时，用来决定先看什么、抄准什么。什么都没有就直接看最后一节。
 
-好的hi-fi设计一定是从已有design context长出来的。**凭空做hi-fi是last resort，一定会产出generic的作品**。所以每次设计任务开始，先问：有没有可以参考的东西？
+一份设计的上限由拿到的上下文决定。花几分钟读准别人已经定下的东西，比凭印象重画有用。
 
-## 什么是Design Context
+## 按这个优先级找
 
-按优先级从高到低：
+1. **design system / 组件库**：直接用它的组件和 token，不另起一套。
+2. **代码库**：先列目录，找 `tokens.css`、`theme.ts`、`_variables.scss`、`tailwind.config`、全局样式；再读两三个有代表性的组件和一个完整页面，看 hover、阴影、边框、间距的习惯。抄准确的值（色值、间距阶梯、字体栈、圆角），不凭印象写近似值。
+   库很大时只读和这次有关的：做设置页就读现有的设置页，做新功能就读整体外壳加最接近的一页。
+3. **上线的产品**：没给代码就截下来看：`python3 "$HD/scripts/ref_board.py" <网址> --out refs/current.jpg`，色板用 `ref_card.py measure` 量。
+4. **品牌指南、logo、营销物料、旧 PPT**：走 `references/brand-asset-protocol.md`。
+5. **「像某某网站那样」**：要到网址或自己找到，截下来看，不凭记忆里的印象做。那是参照，按 `references/directions.md`「借一层，不借一身」处理。
 
-### 1. 用户的Design System/UI Kit
-用户自己产品已有的组件库、色彩token、字型规范、icon系统。**最完美的情况**。
+截图和代码不一致时信代码。Figma 链接多半打不开：请用户导出截图，关键的色值和间距请他报数或导出代码。
 
-### 2. 用户的Codebase
-如果用户给了代码库，里面就有活生生的组件实现。Read那些组件文件：
-- `theme.ts` / `colors.ts` / `tokens.css` / `_variables.scss`
-- 具体的组件（Button.tsx、Card.tsx）
-- Layout scaffold（App.tsx、MainLayout.tsx）
-- Global stylesheets
+用户说「没有」时先自己翻一遍项目目录、公司官网、产品现有的页面，常常有他忘了提的。
 
-**读代码抄exact values**：hex codes、spacing scale、font stack、border radius。不要凭记忆重画。
+## 看完之后
 
-### 3. 用户已发布的产品
-如果用户有上线的产品但没给代码，用Playwright或让用户提供截图。
+把提炼出来的系统写进 `spec.md`（做正式版时写成 CSS 变量）：色彩、字体、间距阶梯、圆角与阴影、主要组件长什么样，每个值标来源文件。写完直接开工，不用停下来请他确认；有互相矛盾的值才问。
 
-```bash
-# 用Playwright截图一个公开URL
-npx playwright screenshot https://example.com screenshot.png --viewport-size=1920,1080
-```
+已有系统约束的是颜色、字体、组件，三个方向照出，差异放在骨架、信息顺序和主角素材上；`hd.py drafts` 加 `--brand`。
+只是在现有产品里加一页、改一个组件，照现有的样子做，那是迭代，不走三方向。
 
-让你看到真实的视觉vocabulary。
+## 什么都没有时
 
-### 4. 品牌指南/Logo/已有素材
-用户可能有：Logo文件、品牌色规范、营销物料、slide模板。这些都是context。
+很常见，不用警告用户，也不用问他愿不愿意继续。上下文去题材里找：它的材料、器物、招牌、产地、行话、真图里的颜色。然后走三方向，颜色按色彩推导协议采（`style.py --color` 打印），字体按 `references/typography.md` 配。
 
-### 5. 竞品参考
-用户说"像XX网站那样"——让他提供URL或截图。**不要**凭你训练数据里的模糊印象做。
-
-### 6. 已知的design system（fallback）
-如果以上都没有，用公认的设计系统作为base：
-- Apple HIG
-- Material Design 3
-- Radix Colors（配色）
-- shadcn/ui（组件）
-- Tailwind默认palette
-
-明确告诉用户你用的什么，让他知道这是起点不是定稿。
-
-## 获取Context的流程
-
-### Step 1：问用户
-
-任务开始时可以问的问题（来自`workflow.md`的题库，挑最要紧的问）：
-
-```markdown
-1. 你有现成的design system/UI kit/组件库吗？在哪？
-2. 有品牌指南、色彩/字体规范吗？
-3. 可以给我现有产品的截图或URL吗？
-4. 有codebase我可以读吗？
-```
-
-### Step 2：用户说"没有"时，帮他找
-
-别直接放弃。尝试：
-
-```markdown
-让我看看有没有线索：
-- 你之前的项目有相关设计吗？
-- 公司的marketing网站用什么色彩/字型？
-- 你产品的Logo什么风格？能给我一张吗？
-- 有什么你欣赏的产品作为参考？
-```
-
-### Step 3：Read所有能找到的context
-
-如果用户给了codebase路径，你读：
-1. **先list文件结构**：找style/theme/component相关的文件
-2. **读theme/token文件**：lift具体的hex/px values
-3. **读2-3个代表性组件**：看视觉vocabulary（hover state、shadow、border、padding node pattern）
-4. **读global stylesheet**：基础重置、font loading
-5. **如果有Figma链接/截图**：看图，但**更相信代码**
-
-**重要**：**不要**看了一眼就凭印象做。读下来有30+个具体values才真的lift到了。
-
-### Step 4：Vocalize你要用的系统
-
-看完context后，告诉用户你要用的系统：
-
-```markdown
-根据你的codebase和产品截图，我提炼的设计系统：
-
-**色彩**
-- Primary: #C27558（从tokens.css）
-- Background: #FDF9F0
-- Text: #1A1A1A
-- Muted: #6B6B6B
-
-**字型**
-- Display: Instrument Serif（从global.css的@font-face）
-- Body: Geist Sans
-- Mono: JetBrains Mono
-
-**Spacing**（来自你的scale系统）
-- 4, 8, 12, 16, 24, 32, 48, 64
-
-**Shadow pattern**
-- `0 1px 2px rgba(0,0,0,0.04)`（subtle card）
-- `0 10px 40px rgba(0,0,0,0.1)`（elevated modal）
-
-**Border-radius**
-- 小组件 4px，卡片 12px，按钮 8px
-
-**component vocabulary**
-- Button：filled primary，outlined secondary，ghost tertiary，全部圆角8px
-- Card：白色背景，subtle shadow，无border
-
-我按这套系统开始做。确认没问题？
-```
-
-用户确认后再动手。
-
-## 凭空做设计（没Context时的 fallback）
-
-**强烈警告**：这种情况下的产出质量会显著下降。明确告诉用户。
-
-```markdown
-你没有design context，我就只能基于通用直觉做。
-产出会是"看起来OK但缺乏独特性"的东西。
-你愿意继续，还是先补一些参考材料？
-```
-
-用户执意要你做，按这个顺序做决策：
-
-### 1. 选一个aesthetic direction
-不要给generic结果。挑一个明确方向：
-- brutally minimal
-- editorial/magazine
-- brutalist/raw
-- organic/natural
-- luxury/refined
-- playful/toy
-- retro-futuristic
-- soft/pastel
-
-告诉用户你选了哪个。
-
-### 2. 选一个known design system作为骨架
-- 用Radix Colors做配色（https://www.radix-ui.com/colors）
-- 用shadcn/ui做组件vocabulary（https://ui.shadcn.com）
-- 用Tailwind spacing scale（4的倍数）
-
-### 3. 选有特点的字体配对
-
-不要用Inter/Roboto。建议组合（从Google Fonts白嫖）：
-- Instrument Serif + Geist Sans
-- Cormorant Garamond + Inter Tight
-- Bricolage Grotesque + Söhne（付费）
-- Fraunces + Work Sans（注意Fraunces已经被AI用烂）
-- JetBrains Mono + Geist Sans（technical feel）
-
-### 4. 每个关键决策都有reasoning
-
-不要默默选。在HTML的comment里写：
-
-```html
-<!--
-Design decisions:
-- Primary color: warm terracotta (oklch 0.65 0.18 25) — fits the "editorial" direction  
-- Display: Instrument Serif for humanist, literary feel
-- Body: Geist Sans for cleanness contrast
-- No gradients — committed to minimal, no AI slop
-- Spacing: 8px base, golden ratio friendly (8/13/21/34)
--->
-```
-
-## Import策略（用户给了codebase）
-
-如果用户说"import这个codebase做参考"：
-
-### 小型（<50文件）
-全部Read，把context内化。
-
-### 中型（50-500文件）
-Focus在：
-- `src/components/` 或 `components/`
-- 所有styles/tokens/theme相关的文件
-- 2-3个代表性的整页组件（Home.tsx、Dashboard.tsx）
-
-### 大型（>500文件）
-让用户指明focus：
-- "我要做settings页面" → 读现有的settings相关
-- "我要做一个新的feature" → 读整体shell + 最接近的参考
-- 不求全，求准
-
-## 和Figma/设计稿的配合
-
-如果用户给了Figma链接：
-
-- **不要**期望你能直接"转Figma为HTML"——那需要额外工具
-- Figma链接通常不公开可访问
-- 让用户：导出为**截图**发给你 + 告诉你具体的color/spacing values
-
-如果只给了Figma截图，告诉用户：
-- 我能看到视觉，但取不到精确values
-- 关键数字（hex、px）请告诉我，或者export as code（Figma支持）
-
-## 最后的提醒
-
-**一个项目的设计质量上限，由你拿到的context质量决定**。
-
-花10分钟收集context，比花1小时凭空画hi-fi更有价值。
-
-**遇到没context的情况，优先问用户要，而不是硬上**。
+只有后台、Dashboard 这类工具界面，才适合拿现成的设计系统（Apple HIG、Material 3、Radix、shadcn/ui）当组件骨架，颜色和字体仍然从产品里来。

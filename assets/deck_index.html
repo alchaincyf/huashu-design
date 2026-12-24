@@ -6,15 +6,18 @@
 <!--
   deck_index.html — 多文件 slide deck 拼接器 · 双概览模式
 
-  概览（默认进入，两种模式按 getSeconds()%5 随机：20% 画廊 / 80% 网格）：
-   · grid  自适应网格墙：列数随页数+视口自适应，行多则倾斜变平，scale-to-fit 居中铺满（任意页数都不溢出/不失真）
-   · gallery 无限画廊：固定卡片大小，无缝无限平铺 + 缓慢漂移 + 轻微呼吸；一个 tile 含全部页（洗牌），看完所有页才重复
+  概览（打开先进这里）：
+   · grid（默认）自适应网格墙：列数随页数+视口自适应，一屏放不下就竖向滚动，卡片是真实子页面
+   · gallery 无限画廊：无缝平铺 + 缓慢漂移，瓦片有上百个，所以每页都要有 thumb 缩略图（gen_deck_thumbs.mjs 生成）；缺一张就退回网格
   演示 present：单页 fit 缩放翻页。ESC / ⊞ 回概览。
-  性能：manifest 每项可带 thumb（预渲染缩略图），概览即用 <img> 平铺，避免 N 个 iframe 同时加载。
+  演讲备注：在 <head> 里放 <script type="application/json" id="speaker-notes">["第1页的话", …]</script>，演示时按 N 显示或收起。
 
   用法：复制为 index.html；建 slides/ 放每页独立 HTML；编辑 MANIFEST。
-  可选覆盖：window.DECK_OVERVIEW = 'grid' | 'gallery'（不写则随机）；URL ?ov=grid|gallery 临时强制。
-  键盘（演示）：← / → / Space / PgUp / PgDown / Home / End / 1-9 / P 打印 / ESC 回概览
+  想用画廊：window.DECK_OVERVIEW = 'gallery'，或 URL 加 ?ov=gallery。
+  键盘（演示）：← / → / Space / PgUp / PgDown / Home / End / 1-9 / N 备注 / P 打印 / ESC 回概览
+
+  改概览墙前先知道三件事：整墙是一个被倾斜的平面，不要开 preserve-3d（后排卡片会点不到），hover 用 scale 不用 translateZ；
+  列数和倾斜按页数算，写死了页一多就溢出；画廊缩略图低于 1000px 宽，hover 放大会发虚。
 -->
 <script>
   window.DECK_MANIFEST = [
@@ -24,7 +27,7 @@
   window.DECK_HEIGHT = 1080;
   window.GALLERY_CARD_W = 300;       // 画廊卡片基准宽度
   window.GALLERY_DRIFT_SECONDS = 80; // 画廊漂移一圈时长
-  // window.DECK_OVERVIEW = 'grid';  // 取消注释可固定概览模式
+  // window.DECK_OVERVIEW = 'gallery';  // 每页都有 thumb 时才生效
 </script>
 
 <style>
@@ -37,12 +40,12 @@
   body[data-mode="overview"] #present-ui { display: none; }
   body[data-ov="grid"]    #ov-gallery { display: none; }
   body[data-ov="gallery"] #ov-grid    { display: none; }
-  body[data-ov="gallery"][data-mode="overview"] { background: #0a0805; }
-  body[data-ov="grid"][data-mode="overview"]    { background: #efece4; }
+  body[data-ov="gallery"][data-mode="overview"] { background: #0a0a0a; }
+  body[data-ov="grid"][data-mode="overview"]    { background: #e9eaec; }
 
   /* ════════ 模式 1 · 自适应网格墙（一屏装得下→居中轻斜；装不下→舒适大小竖向滚动）════════ */
   #ov-grid { display: flex; justify-content: center; perspective: 2200px; perspective-origin: 50% 42%;
-    background: radial-gradient(120% 90% at 50% 0%, #f4f1e9, #e7e3d8 75%); }
+    background: radial-gradient(120% 90% at 50% 0%, #f3f4f5, #dfe1e4 75%); }
   body[data-grid="fit"]    #ov-grid { overflow: hidden;   align-items: center; }
   body[data-grid="scroll"] #ov-grid { overflow-y: auto; overflow-x: hidden; align-items: flex-start; padding: 74px 0 110px; }
   .wall-wrap { }
@@ -60,7 +63,7 @@
 
   /* ════════ 模式 2 · 无限画廊 ════════ */
   #ov-gallery { overflow: hidden; perspective: 2200px; perspective-origin: 50% 42%;
-    background: radial-gradient(130% 120% at 50% 38%, #1b1610, #0a0805 82%); }
+    background: radial-gradient(130% 120% at 50% 38%, #1a1b1d, #0a0a0a 82%); }
   .stage3d { --rx: 18; --rz: 9; position: absolute; inset: 0; transform-style: preserve-3d; transform: scale(1.22) rotateX(18deg) rotateZ(-9deg); transform-origin: center center; }
   .breathe { position: absolute; inset: 0; animation: breathe 26s ease-in-out infinite; transform-origin: center center; transform-style: preserve-3d; }
   .drift-layer { position: absolute; top: 0; left: 0; will-change: transform; animation: drift var(--driftSec, 80s) linear infinite; transform-style: preserve-3d; }
@@ -88,7 +91,7 @@
   #ov-gallery .card:hover .num { opacity: 1; }
 
   .overview-title { position: fixed; top: 24px; left: 0; right: 0; text-align: center; font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; z-index: 40; pointer-events: none; }
-  body[data-ov="grid"]    .overview-title { color: #5a5346; opacity: 0.66; }
+  body[data-ov="grid"]    .overview-title { color: #50545a; opacity: 0.8; }
   body[data-ov="gallery"] .overview-title { color: rgba(244,238,224,0.7); text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
 
   .start-btn { position: fixed; bottom: 26px; right: 26px; border: 0; padding: 13px 24px; border-radius: 999px; font-size: 15px; font-family: inherit; letter-spacing: 0.04em; cursor: pointer; z-index: 200; transition: transform .18s, box-shadow .18s; }
@@ -103,6 +106,10 @@
   .counter .label { color: rgba(255,255,255,0.7); margin-left: 8px; }
   .overview-btn { position: fixed; top: 20px; left: 20px; background: rgba(0,0,0,0.55); color: rgba(255,255,255,0.85); border: 0; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-family: inherit; cursor: pointer; z-index: 100; opacity: 0.6; }
   .overview-btn:hover { opacity: 1; }
+  .notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 38vh; overflow-y: auto; padding: 22px 32px 26px; background: rgba(12,12,13,0.94); color: #f2f2f2;
+    font-size: 20px; line-height: 1.7; white-space: pre-wrap; z-index: 150; }
+  .notes[hidden] { display: none; }
+  .notes .next { display: block; margin-top: 12px; font-size: 14px; color: rgba(255,255,255,0.6); }
   .nav-zone { position: fixed; top: 0; bottom: 0; width: 15%; cursor: pointer; z-index: 50; }
   .nav-zone.left { left: 0; } .nav-zone.right { right: 0; }
   .nav-hint { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6); display: flex; align-items: center; justify-content: center; font-size: 22px; opacity: 0; transition: opacity .2s; }
@@ -114,7 +121,7 @@
     html, body { background: #fff; overflow: visible; height: auto; }
     body[data-mode] .overview { display: none !important; }
     #stage { position: static; transform: none !important; box-shadow: none; }
-    .counter, .nav-zone, .overview-btn, .start-btn { display: none !important; }
+    .counter, .nav-zone, .overview-btn, .start-btn, .notes { display: none !important; }
     .print-stack { display: block; }
     .print-stack iframe { width: 1920px; height: 1080px; page-break-after: always; display: block; }
   }
@@ -141,6 +148,7 @@
   <div class="nav-zone left"  id="navL"><div class="nav-hint">‹</div></div>
   <div class="nav-zone right" id="navR"><div class="nav-hint">›</div></div>
   <div class="counter" id="counter">1 / 1</div>
+  <div class="notes" id="notes" hidden></div>
 </div>
 
 <div class="print-stack" id="printStack" style="display:none;"></div>
@@ -165,10 +173,13 @@
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
   driftLayer.style.setProperty('--driftSec', DRIFT_SEC + 's');
 
-  // 概览模式：URL ?ov= > window.DECK_OVERVIEW > 随机(秒%5==0 → 20% 画廊)
+  // 概览模式：URL ?ov= > window.DECK_OVERVIEW > 网格
   const qp = new URLSearchParams(location.search).get('ov');
-  // 用户未指定时按秒数随机：网格(iframe 真页面) 60% / 无限画廊(图片缩略图) 40%。可用 ?ov=grid|gallery 或 window.DECK_OVERVIEW 固定。
-  const OVERVIEW = qp || window.DECK_OVERVIEW || ((new Date().getSeconds() % 5 < 2) ? 'gallery' : 'grid');
+  let OVERVIEW = qp || window.DECK_OVERVIEW || 'grid';
+  if (OVERVIEW === 'gallery' && !deck.every(d => d.thumb)) {   // 画廊要平铺上百个瓦片，没有缩略图就是上百个 iframe，会卡死
+    console.info('画廊需要每页都有 thumb，先跑 gen_deck_thumbs.mjs；这次用网格。');
+    OVERVIEW = 'grid';
+  }
   document.body.setAttribute('data-ov', OVERVIEW === 'gallery' ? 'gallery' : 'grid');
 
   function setMode(mode) {
@@ -213,7 +224,7 @@
   function buildGrid() {
     const n = deck.length; if (!n) return;
     wall.innerHTML = '';
-    for (let i = 0; i < n; i++) wall.appendChild(makeCard(i, null, false));  // 网格 = iframe 真页面
+    for (let i = 0; i < n; i++) wall.appendChild(makeCard(i, null, false));  // 网格 = iframe 真页面，所见即所得
     layoutWall();
   }
   const GRID_PAD = 74;  // #ov-grid scroll 顶部 padding，算动态 transform-origin 用
@@ -305,8 +316,18 @@
     current = idx;
     if (frame.getAttribute('src') !== deck[idx].file) frame.src = deck[idx].file;
     counter.innerHTML = (idx + 1) + ' / ' + deck.length + ' <span class="label">' + (deck[idx].label || '') + '</span>';
+    showNotes();
     try { localStorage.setItem(storageKey, String(idx)); } catch (_) {}
     if (location.hash !== '#' + (idx + 1)) history.replaceState(null, '', '#' + (idx + 1));
+  }
+  // 演讲备注：没写就没有 N 键
+  const notesEl = document.getElementById('notes');
+  let notes = [];
+  try { notes = JSON.parse((document.getElementById('speaker-notes') || {}).textContent || '[]'); } catch (e) { console.error('speaker-notes 不是合法 JSON：' + e.message); }
+  function showNotes() {
+    if (notesEl.hidden) return;
+    notesEl.textContent = notes[current] || '（这一页没有备注）';
+    if (deck[current + 1]) { const s = document.createElement('span'); s.className = 'next'; s.textContent = '下一页：' + (deck[current + 1].label || current + 2); notesEl.appendChild(s); }
   }
   function next() { show(Math.min(current + 1, deck.length - 1)); }
   function prev() { show(Math.max(current - 1, 0)); }
@@ -321,6 +342,7 @@
       case 'ArrowLeft': case 'PageUp': e.preventDefault(); prev(); break;
       case 'Home': e.preventDefault(); show(0); break;
       case 'End': e.preventDefault(); show(deck.length - 1); break;
+      case 'n': case 'N': if (notes.length) { notesEl.hidden = !notesEl.hidden; showNotes(); } break;
       default: if (e.key >= '1' && e.key <= '9') { const i = parseInt(e.key, 10) - 1; if (i < deck.length) { e.preventDefault(); show(i); } }
     }
   });

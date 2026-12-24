@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;color:#111;font:16px/1.6 Helvetica,"PingFang SC",sans-serif}
+section{position:relative;min-height:900px;padding:60px;box-sizing:border-box}
+.photo{background:linear-gradient(#dfe8ee,#cfdbe4);height:200px;padding:24px;color:#fff}
+.dark{background:linear-gradient(#10202c,#0b1620);height:200px;padding:24px;color:#fff}
+.reveal{opacity:0;transition:opacity .01s}.reveal.on{opacity:1}
+.view{position:absolute;inset:60px;overflow:hidden}.view .off{position:absolute;left:2400px;color:#eee}
+.phone{width:195px;height:400px;border-radius:30px;border:1px solid #999;padding:20px;box-sizing:border-box}
+.phone p{font-size:8px}
+.ghost{font-size:300px;line-height:1;color:#f1f1f1}
+</style></head><body>
+<section><h1>像素复核的样本页</h1>
+<div class="photo">白字压在浅色渐变上看不清</div>
+<div class="dark">白字压在深色渐变上没问题</div>
+<svg width="300" height="40"><text x="0" y="24" font-size="18" fill="#111" style="color:#fff">图里的字看填充色</text></svg>
+<div style="color:#ddd">●●● →</div><div style="color:#ddd" aria-hidden="true">标了装饰的字</div></section>
+<section><div class="phone"><p>示意手机里的小字，折回真机是十六像素，这一段故意写得长一些凑够正文长度。</p></div></section>
+<section><div class="view"><span class="off">移到画外的抽屉菜单</span></div></section>
+<section class="reveal"><p style="color:#444">滚到这里才出现的一段正文，刚打开时是透明的，不该被当成看不见。</p><div class="ghost">08</div></section>
+<script>new IntersectionObserver((es)=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('on'))).observe(document.querySelector('.reveal'))</script>
+</body></html>

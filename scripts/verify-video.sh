@@ -6,7 +6,7 @@
 #
 # Usage:
 #   bash verify-video.sh video.mp4 [--duration=10] [--fps=60] [--width=1920] [--height=1080]
-#                        [--no-audio]        # 明确无音频的中间产物，跳过audio+响度检查
+#                        [--no-audio]        # 确认这一版就该无声，跳过audio+响度检查
 #                        [--allow-black-open] # 片头刻意黑场开场时跳过片头黑帧检查
 #
 # Exit code: 0 = 全PASS；1 = 有FAIL
@@ -81,7 +81,7 @@ else
         || warn "响度 ${LUFS} LUFS 偏离 -14±4 区间，检查混音增益"
     fi
   else
-    fail "无 audio stream——skill铁律：动画默认交付形态是带SFX+BGM的MP4，无声=半成品"
+    warn "无 audio stream——动画默认无声，正常；用户要了音效配乐或配音的话，这是缺件"
   fi
 fi
 

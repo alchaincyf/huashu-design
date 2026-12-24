@@ -5,7 +5,8 @@ verify.py — Playwright封装，用于验证claude-design产出的HTML
 Usage:
     python verify.py path/to/design.html                    # 基础：打开+截图+抓控制台错误
     python verify.py design.html --viewports 1920x1080,375x667  # 多viewport
-    python verify.py deck.html --slides 10                  # 幻灯片逐页截（前10张）
+    python verify.py index.html --slides 10                 # 幻灯片逐页截（前10张；认得 deck_index 和 deck-stage）
+    python verify.py deck.pptx                              # PPT：转给 pptx_preview.py
     python verify.py design.html --output ./screenshots/   # 输出目录
     python verify.py design.html --show                    # 非headless，打开真实浏览器
 
@@ -16,7 +17,7 @@ Usage:
 
 import argparse
 import sys
-from _ready import wait_ready, NOT_READY, use_vendor
+from _ready import deck_pages, wait_ready, NOT_READY, use_vendor
 import os
 import time
 from pathlib import Path
@@ -40,6 +41,12 @@ def verify_html(html_path, viewports=None, slides=0, output_dir=None, show=False
         print(f"ERROR: 文件不存在: {html_path}")
         sys.exit(1)
 
+    if html_path.suffix.lower() == '.pptx':
+        import pptx_preview
+        lines, red = pptx_preview.preview(html_path, output_dir or html_path.parent / 'screenshots')
+        print('\n'.join(lines))
+        return 1 if red else 0
+
     if output_dir is None:
         output_dir = html_path.parent / 'screenshots'
     output_dir = Path(output_dir)
@@ -53,6 +60,7 @@ def verify_html(html_path, viewports=None, slides=0, output_dir=None, show=False
 
     console_errors = []
     page_errors = []
+    same = []
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=not show)
@@ -72,14 +80,24 @@ def verify_html(html_path, viewports=None, slides=0, output_dir=None, show=False
                 print('  ⚠️ ' + NOT_READY.format(s=15))
 
             if slides > 0:
-                for i in range(slides):
-                    screenshot_path = output_dir / f"{stem}-slide-{str(i + 1).zfill(2)}.png"
-                    page.screenshot(path=str(screenshot_path), full_page=False)
-                    print(f"  ✓ slide {i+1} → {screenshot_path.name}")
+                shots = []
 
-                    if i < slides - 1:
+                def snap(i):
+                    shots.append(output_dir / f"{stem}-slide-{i:02d}.png")
+                    page.screenshot(path=str(shots[-1]), full_page=False)
+                    print(f"  ✓ slide {i} → {shots[-1].name}")
+
+                for i, ready in deck_pages(page, limit=slides):
+                    if not ready:
+                        print(f'  ⚠️ 第 {i} 页：' + NOT_READY.format(s=15))
+                    snap(i)
+                if not shots:                      # 不是这两种外壳：只能按方向键翻，翻没翻动由下面的比对说话
+                    for i in range(1, slides + 1):
+                        snap(i)
                         page.keyboard.press('ArrowRight')
                         page.wait_for_timeout(500)
+                from pptx_preview import same_neighbours
+                same += same_neighbours(shots)
             else:
                 suffix = f"-{viewport['width']}x{viewport['height']}" if len(viewports) > 1 else ""
                 screenshot_path = output_dir / f"{stem}{suffix}.png"
@@ -102,6 +120,9 @@ def verify_html(html_path, viewports=None, slides=0, output_dir=None, show=False
     print("验证报告")
     print("=" * 50)
 
+    for a, b in same:
+        print(f"\n❌ 第 {a} 页和第 {b} 页截图完全一样：翻页没生效，或者复制了一页忘了改")
+
     if page_errors:
         print(f"\n❌ Page Errors ({len(page_errors)}):")
         for e in page_errors:
@@ -120,7 +141,7 @@ def verify_html(html_path, viewports=None, slides=0, output_dir=None, show=False
 
     print(f"\n📸 截图保存至: {output_dir}")
 
-    return 0 if not page_errors else 1
+    return 1 if page_errors or same else 0
 
 
 def main():
@@ -132,7 +153,7 @@ def main():
     parser.add_argument("--viewports", default="1440x900",
                         help="逗号分隔的viewport列表，格式 WxH（默认 1440x900）")
     parser.add_argument("--slides", type=int, default=0,
-                        help="幻灯片模式：截取前N张（需要HTML支持ArrowRight翻页）")
+                        help="幻灯片模式：截取前N张（deck_index 按 MANIFEST 逐页打开，其他外壳按方向键翻）")
     parser.add_argument("--output", default=None,
                         help="输出目录（默认HTML所在目录的screenshots/）")
     parser.add_argument("--show", action="store_true",

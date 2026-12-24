@@ -2,33 +2,26 @@
 /**
  * HTML animation → MP4 via deterministic frame-by-frame SEEK (Playwright + ffmpeg).
  *
- * 这是 render-video.js（Playwright recordVideo）的逐帧替代渲染器。技术内核借鉴
- * HeyGen HyperFrames（Apache 2.0）的「冻结时钟 + seek 到时间戳截图」思路，但不引入
- * 任何第三方包——只用本 skill 已有的 playwright + ffmpeg，runtime 中立。
- *
- * 相比 render-video.js 解决的三个死结（见 references/video-export.md §「seek 渲染」）：
- *   1. 帧率不再被 Chromium headless compositor 锁死 25fps —— --fps 原生任意帧率
- *   2. 不再需要 convert-formats.sh 的 minterpolate 事后插帧（有 ghosting + macOS
- *      QuickTime 兼容 bug，见 animation-pitfalls §14）—— 每帧都是真实 seek 画面
- *   3. 不录屏 → 无开头黑帧 → 不需要 --trim / --fontwait / __ready 偏移那套逻辑
- *   额外：seek 到时间戳截图，同输入同输出 deterministic（recordVideo 是实时录制非确定性）
+ * 逐帧 seek 到时间点截图再编码：任意帧率、没有开头黑帧、同输入同输出。
+ * 思路借鉴 HeyGen HyperFrames（Apache 2.0），只用 playwright + ffmpeg。
  *
  * 前提：动画必须走 Stage 时钟（assets/animations.jsx 的 <Stage> 或 narration_stage.jsx
  * 的 <NarrationStage>），它们会响应 window.__seekRender 冻结自驱时钟、并暴露
  * window.__seek(t)。纯 CSS @keyframes / Lottie / 非 Stage 驱动的动画不吃 __seek，
- * 这类请继续用 render-video.js。
+ * 这类用 render-video.js；HyperFrames 合成用 `npx hyperframes render`。
  *
- * Requires: global playwright (`npm install -g playwright`), ffmpeg on PATH.
+ * Requires: playwright (`npm install -g playwright`), ffmpeg on PATH.
+ * ≥45s 的片子要有 direction-approved.md 才渲（SKIP_DESIGN_GATE=1 放行）。
  *
  * Usage:
- *   NODE_PATH=$(npm root -g) node render-video-seek.js <html-file> \
+ *   node render-video-seek.js <html-file> \
  *     [--duration=30] [--fps=60] [--width=1920] [--height=1080] \
  *     [--concurrency=4] [--settle=2] [--keep-chrome]
  *
  * Output: next to the HTML file, same basename with .mp4 suffix.
  */
 
-const { chromium } = require('playwright');
+const { loadPlaywright, designGate, injectReset } = require('./_render_common.js');
 const path = require('path');
 const fs = require('fs');
 const { spawnSync } = require('child_process');
@@ -44,7 +37,7 @@ function hasFlag(name) {
 const HTML_FILE = process.argv[2];
 if (!HTML_FILE || HTML_FILE.startsWith('--')) {
   console.error('Usage: node render-video-seek.js <html-file>');
-  console.error('Example: NODE_PATH=$(npm root -g) node render-video-seek.js my-animation.html --fps=60');
+  console.error('Example: node render-video-seek.js my-animation.html --duration=12 --fps=60');
   process.exit(1);
 }
 
@@ -86,8 +79,16 @@ console.log(`  output: ${MP4_OUT}`);
 // 在 page 上下文里运行：等 SETTLE 个 rAF（让 React/Babel commit + 布局稳定后再截图）
 async function waitRaf(page, n) {
   await page.evaluate((count) => new Promise(resolve => {
-    let i = 0;
-    const step = () => { i++; (i >= count) ? resolve() : requestAnimationFrame(step); };
+    // 中文网页字体按字形分包，新字第一次出现时才去下载；等它到齐再截，否则那几帧是后备字体
+    let i = 0, waited = false;
+    const step = () => {
+      if (++i < count) return requestAnimationFrame(step);
+      if (!waited && document.fonts && document.fonts.status === 'loading') {
+        waited = true; i = 0;
+        return Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 8000))]).then(() => requestAnimationFrame(step));
+      }
+      resolve();
+    };
     requestAnimationFrame(step);
   }), n);
 }
@@ -115,6 +116,9 @@ async function renderFrames(context, url, frames) {
   await page.close();
 }
 
+designGate(DIR, DURATION);
+const { chromium } = loadPlaywright();
+
 (async () => {
   fs.mkdirSync(TMP_DIR, { recursive: true });
 
@@ -132,6 +136,7 @@ async function renderFrames(context, url, frames) {
     window.__recording = true;
     window.__seekRender = true;
   });
+  await injectReset(context);
 
   if (!KEEP_CHROME) {
     // 与 render-video.js 同款 chrome 隐藏（CSS + 固定栏启发式）

@@ -19,8 +19,7 @@
  *   挂到 body 下一个普通 div，内联 style 强制 position:relative + 固定尺寸，
  *   每个 section 加 page-break-after: always，最后一个改 auto 避免尾部空白页。
  *
- * 依赖：playwright
- *   npm install playwright
+ * 依赖：playwright（npm install --omit=dev --prefix <本 skill 目录>，装一次）
  *
  * 输出特点：
  *   - 文字保留矢量（可复制、可搜索）

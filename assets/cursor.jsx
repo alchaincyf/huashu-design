@@ -2,8 +2,7 @@
  * Cursor — 产品UI演示光标组件包
  *
  * 配合 browser_window.jsx / macos_window.jsx 使用，配方与参数出处见
- * references/ui-demo-animation.md 八式④（轨迹算法：animation-best-practices §3.5；
- * ripple 参数：shotcraft·type-and-filter + 解耦配方；seek 安全规则：gsap-recipes §6）。
+ * references/ui-demo-animation.md 八式④；seek 安全规则见 references/motion-hyperframes.md。
  *
  * 帧确定性：全文件禁 Math.random / Date.now，随机感一律 mulberry32 种子推导。
  * 同一帧无论 seek 多少次，画面完全一致。
@@ -39,7 +38,7 @@
  *   K.attachCursorTween(tl, '#cursor', sampler, { duration: 1.1, position: 's1+=0.5' });
  *   K.attachClickTween(tl, '#cursor', { position: '>' });
  *   K.attachRippleTween(tl, '#rip1', '#rip2', { position: '<' });
- *   // 别忘了 gsap-recipes §6.3 的首帧保险：注册 timeline 后手动补一次初始 set
+ *   // 别忘了首帧保险（references/motion-hyperframes.md）：注册 timeline 后手动补一次初始 set
  *
  * 光标形状：arrow（macOS 箭头，默认）/ hand（可点手型）/ grab（拖拽中）/ text（I-beam）
  */
@@ -292,7 +291,7 @@ function HoverHighlight({ rect, intensity = 0, color = '#D97757', radius = 8 }) 
 
 /**
  * attachCursorTween — proxy tween 驱动光标 DOM 元素沿 sampler 路径移动
- * （gsap-recipes §3.5 的组件化封装；一切由 proxy.u 推导，seek-safe）
+ * （一切由 proxy.u 推导，seek-safe）
  */
 function attachCursorTween(tl, target, sampler, opts) {
   const o = Object.assign({ duration: 1.1, ease: 'power1.inOut', position: '>' }, opts);

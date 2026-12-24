@@ -11,13 +11,13 @@
  * 解说稿格式：
  *   ---
  *   title: 什么是 LLM
- *   voice: S_JSdgdWk22   # 可选，不填走 .env
+ *   voice: <音色 id>      # 可选，不填走 .env
  *   speed: 1.0           # 可选
  *   gap: 0.3             # 段间静音秒数，默认 0.3
  *   ---
  *
  *   ## intro
- *   大家好，我是花叔。今天我们 5 分钟讲清楚 LLM 是什么。
+ *   大家好，今天我们 5 分钟讲清楚 LLM 是什么。
  *
  *   ## what-is
  *   LLM 全称 Large Language Model，[[cue:bigmodel]]它是一个有几千亿参数的神经网络。

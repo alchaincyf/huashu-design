@@ -1,20 +1,14 @@
-# Tweaks：设计变体实时调参
+# Tweaks：让用户自己拨一拨
 
-Tweaks是这个skill里很核心的能力——让用户不改代码就能实时切换variations/调整参数。
+> 什么时候读：用户说「我想自己调」「做几个版本切换」，或者你在两种做法之间真的拿不定、想让他拨着看的时候。
 
-**跨 agent 环境适配**：某些 design-agent 原生环境（如 Claude.ai Artifacts）依赖 host 的 postMessage 把 tweak 值回写源码做持久化。本 skill 采用**纯前端 localStorage 方案**——效果一致（刷新保留状态），但持久化发生在浏览器 localStorage 而不是源码文件。这个方案在任何 agent 环境（Claude Code / Codex / Cursor / Trae / etc.）都能工作。
+没要求就不加：选定方向之后再塞一个调参面板，等于又把选择题递回去。deck、信息图、要导出图片视频 PDF 的物料也不加，面板会跟着进成品。没加时交付说明里提一句「想自己调颜色字号我可以加个面板」就够。
 
-## 何时加 Tweaks
+状态存浏览器的 localStorage，刷新还在，任何环境都能跑，不写回源码。
 
-- 用户明确要求"能调参"/"多个版本切换"
-- 设计有多个variations需要对比时
-- 用户没明说，但你主观判断**加几个有启发性的tweaks能帮用户看到可能性**
+## 怎么做
 
-默认推荐：**每个设计都加2-3个tweaks**（颜色主题/字号/layout变体）即使用户没要求——让用户看到可能性空间是设计服务的一部分。
-
-## 实现方式（纯前端版）
-
-### 基本结构
+### 状态
 
 ```jsx
 const TWEAK_DEFAULTS = {
@@ -53,134 +47,22 @@ function useTweaks() {
 }
 ```
 
-### Tweaks面板UI
+### 面板
 
-右下角浮动面板。可折叠：
+右下角一个小按钮，点开是一块 280px 左右的浮层，里面就是普通的 `<input type="color">`、`<input type="range">`、`<select>`、一个重置按钮，改动时调传进来的 `update({ primaryColor: … })`。三件容易漏的事：
 
-```jsx
-function TweaksPanel() {
-  const { tweaks, update, reset } = useTweaks();
-  const [open, setOpen] = React.useState(false);
+- 默认收起；`@media print { .tweaks { display: none } }`，网址带 `?clean` 时不渲染，截图和导出才干净。
+- 面板的颜色字体用中性的系统样式，别跟着主题一起变，不然调到浅色时按钮看不见。
+- 手机上按钮离底边远一点，别挡住页面自己的主按钮。
 
-  return (
-    <div style={{
-      position: 'fixed',
-      bottom: 20,
-      right: 20,
-      zIndex: 9999,
-    }}>
-      {open ? (
-        <div style={{
-          background: 'white',
-          border: '1px solid #e5e5e5',
-          borderRadius: 12,
-          padding: 20,
-          boxShadow: '0 10px 40px rgba(0,0,0,0.12)',
-          width: 280,
-          fontFamily: 'system-ui',
-          fontSize: 13,
-        }}>
-          <div style={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center',
-            marginBottom: 16,
-          }}>
-            <strong>Tweaks</strong>
-            <button onClick={() => setOpen(false)} style={{
-              border: 'none', background: 'none', cursor: 'pointer', fontSize: 16,
-            }}>×</button>
-          </div>
+### 接到页面上
 
-          {/* 颜色 */}
-          <label style={{ display: 'block', marginBottom: 12 }}>
-            <div style={{ marginBottom: 4, color: '#666' }}>主色</div>
-            <input 
-              type="color" 
-              value={tweaks.primaryColor} 
-              onChange={e => update({ primaryColor: e.target.value })}
-              style={{ width: '100%', height: 32 }}
-            />
-          </label>
-
-          {/* 字号slider */}
-          <label style={{ display: 'block', marginBottom: 12 }}>
-            <div style={{ marginBottom: 4, color: '#666' }}>字号 ({tweaks.fontSize}px)</div>
-            <input 
-              type="range" 
-              min={12} max={24} step={1}
-              value={tweaks.fontSize}
-              onChange={e => update({ fontSize: +e.target.value })}
-              style={{ width: '100%' }}
-            />
-          </label>
-
-          {/* 密度选项 */}
-          <label style={{ display: 'block', marginBottom: 12 }}>
-            <div style={{ marginBottom: 4, color: '#666' }}>密度</div>
-            <select 
-              value={tweaks.density}
-              onChange={e => update({ density: e.target.value })}
-              style={{ width: '100%', padding: 6 }}
-            >
-              <option value="compact">紧凑</option>
-              <option value="comfortable">舒适</option>
-              <option value="spacious">宽松</option>
-            </select>
-          </label>
-
-          {/* 暗黑模式toggle */}
-          <label style={{ 
-            display: 'flex', 
-            alignItems: 'center',
-            gap: 8,
-            marginBottom: 16,
-          }}>
-            <input 
-              type="checkbox" 
-              checked={tweaks.dark}
-              onChange={e => update({ dark: e.target.checked })}
-            />
-            <span>暗黑模式</span>
-          </label>
-
-          <button onClick={reset} style={{
-            width: '100%',
-            padding: '8px 12px',
-            background: '#f5f5f5',
-            border: 'none',
-            borderRadius: 6,
-            cursor: 'pointer',
-            fontSize: 12,
-          }}>重置</button>
-        </div>
-      ) : (
-        <button 
-          onClick={() => setOpen(true)}
-          style={{
-            background: '#1A1A1A',
-            color: 'white',
-            border: 'none',
-            borderRadius: 999,
-            padding: '10px 16px',
-            fontSize: 12,
-            cursor: 'pointer',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          }}
-        >⚙ Tweaks</button>
-      )}
-    </div>
-  );
-}
-```
-
-### 应用Tweaks
-
-在主组件里用Tweaks：
+`useTweaks` 只在最外层调一次，往下传；面板自己再调一次的话是另一份状态，拨了页面不动。变量挂在最外层，页面里只用变量：
 
 ```jsx
 function App() {
-  const { tweaks } = useTweaks();
+  const t = useTweaks();
+  const { tweaks } = t;
 
   return (
     <div style={{
@@ -190,13 +72,11 @@ function App() {
       color: tweaks.dark ? '#FAFAFA' : '#1A1A1A',
     }}>
       {/* 你的内容 */}
-      <TweaksPanel />
+      <TweaksPanel {...t} />   {/* 拿到 tweaks、update、reset */}
     </div>
   );
 }
 ```
-
-CSS里用变量：
 
 ```css
 button.cta {
@@ -206,108 +86,15 @@ button.cta {
 }
 ```
 
-## 典型 Tweak 选项
+## 放什么选项
 
-给不同类型的设计加什么tweaks：
+- 每个选项都要是真的设计选择，给离散的几档（圆角：无 / 微 / 大），不给 0–50px 的滑杆——中间值多半都难看，用户调完只会更糊涂。
+- 最多五六个，再多就成了设置页。常用的：主色、字号、密度、明暗；原型可以加状态（空 / 加载 / 出错）和数据量；动画可以加速度和循环。
+- 默认值就是完成的设计。面板默认收起，关掉它看到的就是成品。
+- 切换要经得起看：每一档都截图看过一遍，明暗切换时强调色和对比度要重新调，不是反色。
 
-### 通用
-- 主色（color picker）
-- 字号（slider 12-24px）
-- 字型（select：display font vs body font）
-- 暗黑模式（toggle）
+## 其他
 
-### 幻灯片deck
-- 主题（light/dark/brand）
-- 背景样式（solid/gradient/image）
-- 字体对比（更装饰 vs 更克制）
-- 信息密度（minimal/standard/dense）
-
-### 产品原型
-- 布局变体（layout A / B / C）
-- 交互速度（animation speed 0.5x-2x）
-- 数据量（mock数据条数 5/20/100）
-- 状态（empty/loading/success/error）
-
-### 动画
-- 速度（0.5x-2x）
-- 循环（once/loop/ping-pong）
-- Easing（linear/easeOut/spring）
-
-### Landing page
-- Hero风格（image/gradient/pattern/solid）
-- CTA文案（几种变体）
-- 结构（single column / two column / sidebar）
-
-## Tweaks设计原则
-
-### 1. 有意义的选项，不是折腾人的
-
-每个tweak必须展示**真实的设计选项**。别加那种谁都不会真切换的tweak（比如border-radius 0-50px的slider——用户调完发现所有中间值都丑）。
-
-好的tweak暴露**离散的、有思考的variations**：
-- "圆角风格"：无圆角 / 微圆角 / 大圆角（三个选项）
-- 不是："圆角"：0-50px slider
-
-### 2. 少即是多
-
-一个设计的Tweaks面板**最多5-6个**选项。再多就变成"配置页面"，失去了快速探索variations的意义。
-
-### 3. 默认值是完成设计
-
-Tweaks是**锦上添花**。默认值必须本身就是一个完整、可发布的设计。用户关闭Tweaks面板后看到的就是产出。
-
-### 4. 合理分组
-
-选项多时分组显示：
-
-```
----- 视觉 ----
-主色 | 字号 | 暗黑模式
-
----- 布局 ----
-密度 | 侧栏位置
-
----- 内容 ----
-显示数据量 | 状态
-```
-
-## 向前兼容源码级持久化 host
-
-如果你以后想把设计上传到支持源码级 tweaks（如 Claude.ai Artifacts）的环境也能跑，保留 **EDITMODE 标记块**：
-
-```jsx
-const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
-  "primaryColor": "#2F6F5E",
-  "fontSize": 16,
-  "density": "comfortable",
-  "dark": false
-}/*EDITMODE-END*/;
-```
-
-标记块在 localStorage 方案里**无作用**（只是个普通注释），但在支持源码回写的 host 里会被读取，实现源码级持久化。加上这个对当前环境无害，同时保持向前兼容。
-
-## 常见问题
-
-**Tweaks面板挡住设计内容**
-→ 让它可关闭。默认关闭，显示一个小按钮，用户点了才展开。
-
-**用户切换tweaks后还要重复设置**
-→ 已经用localStorage。如果刷新后不持久，检查localStorage是否可用（无痕模式会失败，要catch）。
-
-**多个HTML页面想共享tweaks**
-→ 给localStorage key加project name：`design-tweaks-[projectName]`。
-
-**我想让tweak之间有联动关系**
-→ 在`update`里加逻辑：
-
-```jsx
-const update = (patch) => {
-  let next = { ...tweaks, ...patch };
-  // 联动：选dark mode时自动切换字体配色
-  if (patch.dark === true && !patch.textColor) {
-    next.textColor = '#F0EEE6';
-  }
-  setTweaks(next);
-  localStorage.setItem(...);
-};
-```
+- 多个页面共用一套设置：localStorage 的 key 加项目名，`design-tweaks-<项目名>`。
+- 选项之间有联动（切到暗色时文字色跟着变），写在 `update` 里。
+- 要拿到支持源码回写的环境（Claude.ai Artifacts 这类）里用，把默认值包在标记里：`const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{…}/*EDITMODE-END*/;`。在别处它只是注释，没有影响。

@@ -6,7 +6,8 @@
 
 - 手机信息流里刷到（小红书、朋友圈）：1080 宽，第一屏（约 1080×1350）必须单独成立——标题、主视觉、一个最强的数字
 - 打印或大屏：先定物理尺寸和观看距离，再定字号
-- 嵌在文章里：跟随正文宽度，图内文字不小于正文
+- 嵌在文章里：跟随正文宽度，图内文字不小于正文；常用 16:9（1200×675）、4:3（1200×900）、1:1
+- 公众号封面 2.35:1（900×383，或 1200×510）：列表里只有拇指大，一个主体就够；标题会另外显示在图下，图里可以不放字
 
 ## 数据是主角，不是装饰
 
@@ -17,23 +18,16 @@
 
 ## 做的顺序
 
-1. 三方向：每方向 1 个完整 HTML，按目标宽度截整页长图（`references/directions.md`）。三版骨架要不同（地图、时间轴、图鉴、单一巨物、叙事序列都是可选的结构），但别为了不同硬套隐喻。
-2. 选定后填全内容、校对每个数字和单位
-3. 导出：`npx playwright screenshot --full-page --viewport-size=1080,1350 file:///… out.png`；要发平台的按平台规格再切
+1. 三方向（`references/directions.md`）：每方向一个完整 HTML。三版骨架要不同（地图、时间轴、图鉴、单一巨物、叙事序列都是可选的结构），但别为了不同硬套隐喻。做完跑 `python3 "$HD/scripts/hd.py" drafts dir-1.html dir-2.html dir-3.html --kind info`
+2. 选定后填全内容、逐个校对数字和单位，打磨
+3. 收工：`python3 "$HD/scripts/hd.py" finish info.html --kind info --project <项目名>`
+4. 导出：`npx playwright screenshot --full-page --viewport-size=1080,1350 file:///… out.png`；要发平台的按平台规格再切
 
-## 体检
-
-```bash
-# $HD = 本 skill 的根目录（SKILL.md 所在目录），不是用户的项目目录
-python3 "$HD/scripts/design_lint.py" check info.html --viewport 1080x1350 --min-body 36 --min-label 28
-```
-
-图内最小字号按最终显示尺寸算：1080 宽的长图在手机上大约缩到 390pt 宽（约 2.8 倍），所以画布上正文 ≥36px、标签 ≥28px，到手机屏上才有 13–14pt。打印或大屏按实际观看距离另算。
+`--kind info` 按 1080 宽、手机上看来量字号：这种长图到手机屏上约缩成三分之一，画布上的字要比网页大两倍多。画布不是 1080 宽、或者用来打印和投屏时，按最终显示尺寸自己换算，用 `design_lint.py check … --viewport 宽x高 --min-body N --min-label N`。
 
 ## 相关文件
 
 | 要做什么 | 读 |
 |---|---|
-| 风格库与样张（秒数轮盘的信息图分区，外加跨媒介的中文与东亚分区） | `references/design-styles.md` |
-| 封面、正文插图、长图的规格速查 | `references/scene-templates.md` |
+| 风格库与样张 | `scripts/style.py --draw info` 抽、`style.py info-07` 看一条；总览 `assets/style-specimens/sheet-info.jpg` |
 | 字体与中文排印 | `references/typography.md` |

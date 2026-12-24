@@ -17,8 +17,9 @@ CDN 断连时 React 和 Babel 用本地副本，照样能转；字体连不上�
 import argparse
 import base64
 import io
+import mimetypes
 import re
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 import sys
 from pathlib import Path
 
@@ -155,8 +156,9 @@ def main():
         subset_css = []
         gfams = {f for u in got if 'fonts.googleapis.com' in u for f in
                  re.findall(r'font-family:\s*["\']?([^;"\']+)', got[u][0].decode('utf-8', 'replace'))}
-        chars = sorted({c for c in pg.evaluate('document.body.innerText') + ''.join(compiled)
-                        + re.sub(r'<!--.*?-->|data:[^"\')]+', '', html, flags=re.S) if ord(c) > 32})
+        # 空格一定要带上：浏览器拿「unicode-range 里含空格的第一款字体」定行高和基线，缺了它整页会错位、换行也会变
+        chars = sorted({c for c in ' ' + pg.evaluate('document.body.innerText') + ''.join(compiled)
+                        + re.sub(r'<!--.*?-->|data:[^"\')]+', '', html, flags=re.S) if ord(c) >= 32})
         combos = sorted({(f, w, st) for f, w, st, _ in faces if f in gfams})
         for fam, wt, st in combos:
             for i in range(0, len(chars), 400):
@@ -258,14 +260,23 @@ def main():
         if u.startswith('http') and u in got:
             return f'{m.group(1)}{data_uri(*got[u])}{m.group(3)}'
         if a.inline_local and not u.startswith(('http', 'data:')):
-            p = (src.parent / u).resolve()
-            if p.exists():
+            p = (src.parent / unquote(u.split('?')[0])).resolve()
+            if p.is_file():
                 ext = p.suffix.lower().lstrip('.')
                 ctype = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'svg': 'image/svg+xml'}.get(ext, f'image/{ext}')
                 return f'{m.group(1)}{data_uri(p.read_bytes(), ctype)}{m.group(3)}'
         return m.group(0)
 
     html2 = re.sub(r'(<img\b[^>]*\bsrc=["\'])([^"\']+)(["\'])', img_sub, html2, flags=re.I)
+
+    def bg_sub(m):   # CSS 里的背景图；字体和 data: 不动
+        u = m.group(2)
+        body, ctype = got.get(u, (None, None))
+        p = src.parent / unquote(u.split('?')[0].split('#')[0])
+        if body is None and a.inline_local and not re.match(r'[a-z]+:|#|//', u, re.I) and p.is_file():
+            body, ctype = p.read_bytes(), mimetypes.guess_type(p.name)[0]
+        return f'url({data_uri(body, ctype)})' if body and ctype else m.group(0)
+    html2 = re.sub(r'url\((["\']?)([^"\')]{1,500})\1\)', bg_sub, html2)
     out.write_text(html2, encoding='utf-8')
 
     # 4. 断网重开，比一遍

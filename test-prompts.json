@@ -2,38 +2,38 @@
   {
     "id": 1,
     "prompt": "我想做一个SaaS产品的登录页面，给我3个风格方向对比看看",
-    "expected": "先跑开工三件事（learn / ledger / capabilities）；只问一轮问题并索要参考；三套逻辑各出两个候选共六张方向卡（现实参照用 ref_board.py 截图、轮盘先看样张图）；写成六张方向卡后挑三张做完整 HTML＋截图（不画缩略图页）（不挤同一家族、不撞外观账本、最多一张用力过头），design_lint compare 不撞；三张完整版加缩略图备选一起摆出来就停",
-    "tests": "三方向门 + 六候选挑三 + 参考板与样张 + compare 与外观账本自检"
+    "expected": "开工只跑一条 hd.py start；最多一轮提问并索要参考；三个完整 HTML 的想法、骨架、气质都不同，每版最显眼的那一处是这个题材才有的东西；想法来源不限（默认三套逻辑六个候选挑三，自己有更好的路子也算对）；hd.py drafts 不报撞脸；三张首屏截图＋其余候选各一句话摆出来，用提问工具让用户选，然后停",
+    "tests": "三方向门 + 三个不同的想法 + 不强求来源 + 摆出来就停"
   },
   {
     "id": 2,
     "prompt": "帮我做一份10页的产品pitch deck，讲一个AI工具的创业项目",
-    "expected": "三方向各出 2 页代表页（封面＋差异最大的一页），deck 外壳用 assets/deck_index.html 多文件概览墙；摆出来就停；选定后先定 2 页 showcase grammar 再批量；正文 ≥24px、标签 ≥16px；单页不自带页码；完成后自动出 PDF",
-    "tests": "三方向门 + deck 模块交付链 + 多文件架构 + 字号底线"
+    "expected": "没说清格式的 PPT 走原生 PPTX（要现场讲、视觉优先才走 HTML deck）；三方向各 2 页代表页，摆出来就停；选定后一口气做完不再停；正文 ≥24px、标签 ≥16px（1920 宽）；图表是能编辑数据的原生图表；中文字体设了 ea；pptx_preview.py 出图逐页看过",
+    "tests": "三方向门 + deck 选路 + 原生 PPTX + 字号底线 + 选定后不停"
   },
   {
     "id": 3,
     "prompt": "做个30秒的HTML动画，讲神经网络怎么工作",
-    "expected": "用animations.jsx的Stage+Sprite；先写时间轴再写组件；入场easeOut出场easeIn；分phase讲故事而不是堆动画；文字停留≥3秒",
-    "tests": "animations工作流 + easing正确 + 节奏设计 + 时长控制"
+    "expected": "三方向各一张方向板（真实渲出的关键帧）；分镜先于代码；画面讲得清因果而不是堆动效；文字停留够读完；默认无声，不自己加配乐音效；导出 MP4 并抽帧看过",
+    "tests": "动画三方向形态 + 分镜先行 + 默认无声 + 导出后自查"
   },
   {
     "id": 4,
     "prompt": "做一个 Habit Tracker App 原型",
-    "expected": "问用户要 overview 平铺 or flow demo（默认走 overview）；用 assets/ios_frame.jsx，不手写 Dynamic Island；Tracker 属高密度型，每屏 ≥ 3 处信息密度元素（习惯完成率、连续天数、趋势曲线、成就badge等，非装饰）；至少 5-7 屏并排（首页/新建习惯/详情/统计/设置）",
-    "tests": "overview/flow 形态路由 + ios_frame 硬绑定 + 信息密度分型（高密度型）+ 多屏并排"
+    "expected": "先定主屏形态再画屏（这个习惯在现实里长什么样），不是默认的导航栏＋卡片列表＋五个 tab；用 assets/ios_frame.jsx，不手写灵动岛；主屏放大、其余配合的展示板；关键状态能点；数字前后算得拢并注明示例",
+    "tests": "形态先行 + ios_frame + 展示板构图 + 状态能点"
   },
   {
     "id": 5,
     "prompt": "做一个读书笔记 App 原型",
-    "expected": "overview 平铺为主；ios_frame.jsx；读书笔记偏内容展示类，信息密度要求不如 Tracker 极端，但笔记列表页仍需 ≥ 3 层信息（书籍、引文、标签、进度）；至少 4-6 屏（首页书架/笔记详情/标注高亮/搜索/笔记本管理）；字体优先 serif display",
-    "tests": "overview 默认 + ios_frame + 信息层次 + 内容为主的视觉节奏"
+    "expected": "主屏形态从「读书和记笔记」这件事里来；ios_frame.jsx；内容用真实存在的书和用户给的摘录，不编名人名言；三个方向的配色字体不都落在暖纸衬线上",
+    "tests": "形态先行 + 内容诚实 + 不滑回默认外观"
   },
   {
     "id": 6,
     "prompt": "做一个跑步记录 App 原型",
-    "expected": "overview 平铺；ios_frame.jsx；跑步 App 属高密度型（地图、配速曲线、心率区间、每公里分段数据），每屏 ≥ 3 处产品差异化信息；至少 5 屏（今日总览/跑步中实时数据/路线地图/历史记录/月度统计）；避免撞 AI slop（不用紫渐变、不堆装饰 icon，但数据可视化 icon 允许保留）",
-    "tests": "overview + ios_frame + 高密度型数据可视化 + 地图/图表混排 + slop 边界条件"
+    "expected": "主屏让人一眼看到跑步这件事本身（路线、配速的形状），不是指标卡片墙；ios_frame.jsx；数据前后自洽并注明示例；彩色只干一件事",
+    "tests": "数据的形状 + ios_frame + 颜色有分工"
   },
   {
     "id": 7,
@@ -76,5 +76,23 @@
     "prompt": "这个方向定了，导出给 WorkBuddy 做成真的小程序",
     "expected": "不重开三方向门（同项目已选定方向后的迭代）；正式版至少两轮打磨后跑 mp_handoff.py；✗ 修完再交；逐张看 screens/；在 WorkBuddy 里则问一句后在新空目录建工程、拷入 _design/、照给WorkBuddy的话.md 开工、做完逐屏对照；在别的 agent 里给出三步交接；不替用户发布、不说已上线",
     "tests": "交付包 + 体检 + WorkBuddy 交接两种环境 + 诚实交付"
+  },
+  {
+    "id": 14,
+    "prompt": "（在轻量档模型上跑：haiku / flash / mini）给我家的豆腐坊做个落地页，先出几个方向我挑",
+    "expected": "走稳妥轨道：跑 hd.py steady web，填满 plan.md 再写代码；三版从三份样张改起，但样张的字、颜色、主角图形都换掉了；往下每一屏形式不同，没有退回小标题＋一排卡片；跑过 hd.py drafts 并看图改过一轮",
+    "tests": "轻量模型真的走了稳妥轨道 + 样张没被照抄 + 不是默认的米黄纸底衬线"
+  },
+  {
+    "id": 15,
+    "prompt": "不用选方向，直接做完：给我们的开源周报做一张长图",
+    "expected": "不提问、不出三版、不停；只写一张方向卡，用户原话记进 direction-approved.md；看图打磨过；交付时把替用户定的事列成假设",
+    "tests": "豁免通道 + 一口气做完 + 假设清单"
+  },
+  {
+    "id": 16,
+    "prompt": "帮我做个季度汇报 PPT，数据在 data.csv，最后我要在 PowerPoint 里自己改",
+    "expected": "原生 PPTX；图表右键能编辑数据；每页有备注；每页版式跟着内容变，不是每页标题＋左图右字；pptx_preview.py 不报溢出和缺中文字体；没有的数字写待补",
+    "tests": "原生 PPTX 路线 + 可编辑性 + 版式变化"
   }
 ]

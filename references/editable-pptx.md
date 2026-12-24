@@ -1,350 +1,88 @@
-# 可编辑 PPTX 导出：HTML 硬约束 + 尺寸决策 + 常见错误
+# 原生 PPTX 手册
 
-本文档讲的是**用 `scripts/html2pptx.js` + `pptxgenjs` 把 HTML 逐元素翻译成真·可编辑 PowerPoint 文本框**的路径，也是 `export_deck_pptx.mjs` 唯一支持的路径。
+用户要的是 PPT，或者会在 PowerPoint / WPS 里改，就用 python-pptx 直接写，不绕 HTML。选路、做的顺序、数据页怎么想在 `references/modules/deck.md`，这里讲怎么把原生文件做得好看又好改。
 
-> ## 🔴 先选路：这份文档只讲两条路里的一条
->
-> | 情况 | 走哪条 |
-> |---|---|
-> | **HTML 还没写**，从头做 deck | **本文**（按 4 条硬约束写 → `html2pptx.js`）。结构最干净，最适合后续编辑 |
-> | **HTML 已经写好**，是视觉驱动的（flex / 居中 / 裸文字 / 背景图 / SVG 图表） | → `references/pptx-from-rendered-html.md`（读渲染后坐标，**零改造**） |
-> | **甲方要求「必须用我们的模板」** | → 同上，**只能走那条**。pptxgenjs 无法以现有 pptx 为基底继承母版 |
->
-> 两条路不要在同一个项目里混用。下面的 4 条约束只对本文这条路成立——
-> 已经写好的视觉稿**不需要**为了转 PPTX 去重写成合规结构。
->
-> **核心前提**：要走这条路，HTML 必须从第一行就按下面 4 条约束写。**不是写完再转**——事后补救会触发 2-3 小时返工（2026-04-20 期权私董会项目实测踩坑）。
+## 起步
+
+```bash
+pip install python-pptx pillow pypdfium2
+cp "$HD/assets/pptx_kit.py" <项目>/
+```
+
+在项目里写 `build.py`，改一次跑一次，整份重出，不手改 pptx。
+
+```python
+from pptx_kit import Kit
+k = Kit(colors=dict(dk1='…', lt1='…', dk2='…', lt2='…', accent1='…', accent2='…'),   # 全部来自方向卡
+        latin='Arial', ea='Microsoft YaHei', title=dict(size=32), number=dict(size=12))
+s = k.slide('损耗四周降了4.4个百分点', notes='这一页真要说的话')
+k.chart(s, 'column', ['第一周', '第四周'], {'损耗率': (.112, .068)}, .7, 1.7, 6.6, 5, colors=['accent1'], fmt='0.0%', highlight={0: 'lt2'}, label_size=32)
+k.save('汇报.pptx')
+```
+
+`pptx_kit.py` 只管容易出错的底层：主题色和字体、混排文字、满版裁切、自由形状、图案填充、去掉默认样式的原生图表、备注、12 栏对齐。它没有配色也没有现成版式，每页怎么排自己定。不够用就在 build.py 里直接调 python-pptx。
+
+看图：`python3 "$HD/scripts/polish.py" shot 汇报.pptx`。逐页出原尺寸 PNG 和接触表，同时报太小的字、压在一起的字、出画、中文没设字体、图表是不是原生、哪页没备注。标 ✗ 的要修，标 △ 的看图确认。
+
+## 能做到什么
+
+原生 PPT 难看，多半是停在默认版式和默认图表上，不是格式做不到。手里有这些：
+
+| 手段 | 怎么用 |
+|---|---|
+| **满版图** | `k.image(…, focus=(x, y))` 裁满不变形，`focus` 是要留住的那个点。字压在图上时，挑照片本来就干净的一角放字，或者拿一块实色盖住半边，比整张蒙一层半透明黑利落 |
+| **自由形状** | `k.poly()`。斜切的分界、按数据画的山形、流程带、标注引线。一块压在照片边上的斜切色块就能让封面不像模板 |
+| **数据画成图形** | 几十个小方块排成方阵、按比例切开的长条、真按时间比例排的带子，都是普通形状，对方能改颜色能增减。给每组起名字（`name=`），选择窗格里找得到 |
+| **图案填充** | `k.pattern()`。预计、未发生、其他，用斜线纹跟实色区分，黑白打印也分得清 |
+| **一个超大的数** | 100 到 250pt。数和单位放在同一个文本框里分两段字号，基线自然对齐；拆成两个框就要靠眼睛对，换字体就歪 |
+| **整页换底色** | 章节页、拍板页用 `bg='dk2'` 换一次气，一份里一两次 |
+| **原生图表** | 见下一节 |
+
+做不了或不稳的：背景模糊、混合模式、描边渐变、在线字体、复杂滤镜。非要那个效果，就先做成图片放进来，字留在外面保持可编辑。动画只用「淡出」和「平滑」切换，而且要用户提了再加；python-pptx 不直接支持，要写 XML。
+
+## 图表
+
+默认样式是最像模板的地方：网格线、数值轴、图例、五种颜色全在。`k.chart()` 已经全部去掉，数字直接标在图上。
+
+- **一张图只让一样东西有颜色**：要讲的那根柱、那条线用强调色，其余退成灰或浅底色（`highlight` 或 `colors`）。
+- 数值轴从 0 起。拿截断的轴去放大差距，懂行的人一眼看出来，整份就不可信了。
+- 标题写结论不写图名：「四周降了4.4个百分点」，不是「损耗率趋势」。
+- 图例能不要就不要，系列名用文本框写在线或柱旁边。
+- 参考线、目标线、拐点说明用 `k.rule()` 加 `k.text()` 画在图上，说清这个数从哪来。
+- 数据必须是真数。原生图表右键就能看到数据表，编的数会露馅。
+
+## 字体和中西文
+
+- 中文字体要单独设。`run.font.name` 只管西文，中文走 `a:ea`；漏了它，对方打开是宋体或等线。kit 把两种字体都写进主题，全份跟着走；自己加的文本框别再单独指定，除非这几个字就是要换。
+- 选对方电脑上有的：Windows 有微软雅黑、等线、宋体、黑体；Mac 装了 Office 也带微软雅黑；苹方只有 Mac 有。品牌字体可以用，但要跟用户说清：没装的电脑会换成别的，要么一起发字体文件，要么以 PDF 为准。
+- **数字和中文之间别手敲空格。** 「18个点」直接写。LibreOffice 预览时会自动在中西文之间加一点空，再敲一个就成了两倍宽的缝，标题里尤其扎眼。预览里大号数字和单位之间偏宽，多半就是这个，不用去修。
+- 数字想更有性格，单独给数字指定一款西文字体：`('146', dict(size=120, latin='Arial Black'))`。同一份里数字只用一款。
+- 每个文本框留一成宽度的余量。换一台电脑字宽会差一点，卡得正好的那行最后一个字会掉下去。标题、大数字用 `wrap=False` 更稳。
+- 预览机没有交付字体时，`polish.py shot` 只在临时副本里换成本机字体，交付文件不动。
+
+## 让对方好改
+
+- 颜色写主题名（`accent1`），不写死色值：对方在「设计 → 变体」里换一次，整份跟着变。
+- 标题用 `k.slide('标题')`，那是真的标题占位符：大纲视图、无障碍朗读、改母版都认它。
+- 一段话一个文本框，不要一行一个；要对齐的几块各自成框。
+- 图片写 `alt`，形状起名字。
+- 对方有公司模板：`Kit(colors={}, template='模板.pptx')`，页面用 `k.slide(…, layout=…)` 套他的版式，颜色字体一律用主题名，logo 和页脚留给版式去出，不自己画。
+
+## 交付
+
+`汇报.pptx`，加一份备用 PDF：`python3 "$HD/scripts/pptx_preview.py" 汇报.pptx --pdf 汇报_备用.pdf`。交付时说清三件事：用了什么字体、哪些图表能右键编辑数据、哪些数是推算的。没装 LibreOffice 就出不了预览，脚本会说该装什么；没看过图就如实说没看过。
 
 ---
 
-## 画布尺寸：用 960×540pt（LAYOUT_WIDE）
+## 附录：没有 Python 时的老路线
 
-PPTX 单位是 **inch**（物理尺寸），不是 px。决策原则：body 的 computedStyle 尺寸要**匹配 presentation layout 的 inch 尺寸**（±0.1"，由 `html2pptx.js` 的尺寸一致性校验强制检查）。
+`node "$HD/scripts/export_deck_pptx.mjs" --slides slides --out deck.pptx`，靠 pptxgenjs 把 HTML 逐个元素翻译过去。HTML 要从第一行就照下面的写，写好的视觉稿拿来硬转，大半页面会报错。
 
-### 3 个候选尺寸对比
+- 画布 `body { width: 960pt; height: 540pt }`，对应 13.333×7.5 英寸。写成 1920px 会变成 20 英寸宽，字显得特别小。
+- 文字都包在 `<p>`、`<h1>`–`<h6>`、`<ul>` / `<ol>` 里，`<div>` 里不直接写字：只有这些标签会变成文本框。
+- 背景、边框、阴影写在外层 `<div>` 上，文字标签自己不带：PowerPoint 里「有底色的形状」和「装字的框」是两个对象。
+- 不用渐变，不用 `background-image`，图片用 `<img>`。
+- 几段字想放在一个框里连着改，给外层 `<div>` 加 `data-pptx-merge="true"`；整框共用第一段的对齐和行距，不能嵌套。
+- 大字离页面底边至少留 0.5 英寸。
 
-| HTML body | 物理尺寸 | 对应 PPT layout | 何时选 |
-|---|---|---|---|
-| **`960pt × 540pt`** | **13.333″ × 7.5″** | **pptxgenjs `LAYOUT_WIDE`** | ✅ **默认推荐**（现代 PowerPoint 16:9 标配） |
-| `720pt × 405pt` | 10″ × 5.625″ | 自定义 | 仅当用户指定「老版 PowerPoint Widescreen」模板时 |
-| `1920px × 1080px` | 20″ × 11.25″ | 自定义 | ❌ 走本文这条路时是非标尺寸，投影后字体显得异常小。⚠️ 但**继承甲方模板时画布必须跟模板走**（实测遇到过 26.67″×15″），那条路见 `pptx-from-rendered-html.md` |
-
-**别把 HTML 尺寸当分辨率想。** PPTX 是矢量文档，body 尺寸决定的是**物理尺寸**不是清晰度。超大 body（20″×11.25″）不会让文字更清晰——只会让字号 pt 相对画布变小，投影/打印时反而更难看。
-
-### body 写法三选一（等价）
-
-```css
-body { width: 960pt;  height: 540pt; }    /* 最清晰，推荐 */
-body { width: 1280px; height: 720px; }    /* 等价，px 习惯 */
-body { width: 13.333in; height: 7.5in; }  /* 等价，英寸直觉 */
-```
-
-配套的 pptxgenjs 代码：
-
-```js
-const pptx = new pptxgen();
-pptx.layout = 'LAYOUT_WIDE';  // 13.333 × 7.5 inch, 无需自定义
-```
-
----
-
-## 4 条硬约束（违反会直接报错）
-
-`html2pptx.js` 对 DOM 做一次遍历，按标签和 computed style 把每个元素分类成「文本框 / 形状 / 图片 / 忽略」。分类规则背后是 PowerPoint 文件格式本身的限制，投射到 HTML 上就是下面 4 条——写的时候脑子里过一遍，能省掉转出来再逐页返工的时间。
-
-### 规则 1：DIV 里不能直接躺文字 — 用 `<p>` 或 `<h1>`-`<h6>` 包一层
-
-```html
-<!-- ❌ 错误：文字是 div 的直接子文本节点 -->
-<div class="metric">日活 12.4 万，环比 +8%</div>
-
-<!-- ✅ 正确：文字包进 <p>/<h1>-<h6>，div 只负责定位/背景 -->
-<div class="metric"><p>日活 12.4 万，环比 +8%</p></div>
-```
-
-**判定方式**：脚本检查的是 div 的**直接子节点**里有没有非空白的文本节点——嵌套在 `<p>`/`<h1>`-`<h6>` 里的文字不算，只有「字直接贴在 div 上」才算违规。报错里会带上违规文字的前 50 个字（超出用 `...`收尾），方便定位是哪一段。
-
-**span 同理不能单独顶用**：span 是行内元素，脚本只会把它当成 `<p>`/`<h1>`-`<h6>` 内部的一段局部样式覆盖（加粗、换色、下划线），不会把它单独提成一个文本框。想要一段独立可编辑的文字，外面必须有 `<p>`/`<h1>`-`<h6>`。
-
-### 规则 2：不支持 CSS 渐变（本质是「不支持 background-image」的一种）
-
-```css
-/* ❌ 错误：linear-gradient/radial-gradient 都算 background-image */
-.banner { background: linear-gradient(135deg, #FF6B6B, #4ECDC4); }
-
-/* ✅ 正确：纯色 */
-.banner { background: #FF6B6B; }
-
-/* ✅ 需要多色过渡观感，用几个纯色 flex 子块错位排列，靠透明度或色阶模拟渐变感 */
-.banner { display: flex; }
-.banner div { flex: 1; }
-.banner .c1 { background: #FF6B6B; }
-.banner .c2 { background: #FF9B6B; }
-.banner .c3 { background: #4ECDC4; }
-```
-
-**为什么**：脚本对 div 的校验只看 computed `background-image` 是不是 `none`——只要不是 `none`，不管里面是一张图还是一个 CSS 渐变函数，都会被拦下来（渐变本质上就是一种特殊的 background-image）。PowerPoint 的原生 shape fill 只有纯色这一种是 pptxgenjs 稳定支持的，渐变需要单独一套 OOXML 结构，工具链目前没做。
-
-### 规则 3：背景/边框/阴影只能挂在 DIV 上，文字标签（含 `<ul>`/`<ol>`）一概不行
-
-```html
-<!-- ❌ 错误：<h2> 自己带了背景和圆角 -->
-<h2 style="background: #FFD700; border-radius: 6pt; padding: 6pt 10pt;">核心结论</h2>
-
-<!-- ✅ 正确：外层 div 扛背景/边框，<h2> 只管文字 -->
-<div style="background: #FFD700; border-radius: 6pt; padding: 6pt 10pt;">
-  <h2>核心结论</h2>
-</div>
-```
-
-**为什么**：脚本对每一个 `<p>`/`<h1>`-`<h6>`/`<ul>`/`<ol>`（以及它们内部收编的 `<li>`）都会先单独检查一遍自身的 background/border/box-shadow——三者任意一个非空就直接报错，连是不是同时命中"占位符"（`class` 里带 `placeholder`）这类其它规则都不管，直接判定为违规。这条检查发生在所有其它分类之前，因为 PowerPoint 里"能画背景/边框/阴影的 shape"和"能装文字的 text frame"是两种不同对象，`<p>`/`<h*>` 只会被翻成后者，没有地方安放前者的属性。
-
-### 规则 4：DIV 不能用 `background-image` — 图片一律用 `<img>` 标签
-
-```html
-<!-- ❌ 错误 -->
-<div style="background-image: url('trend.png'); width: 300pt; height: 200pt;"></div>
-
-<!-- ✅ 正确 -->
-<img src="trend.png" style="position: absolute; left: 60pt; top: 80pt; width: 300pt; height: 200pt;" />
-```
-
-**为什么**：脚本只从 `<img>` 元素读取（浏览器解析后的）绝对 `src` 来生成图片对象；它完全不解析 div 的 `background-image` 属性里那个 `url(...)`。命中这条时脚本不会连累这个 div 的子孙——`div` 自己不产出任何东西，但内部如果还包了 `<p>`/`<img>` 等，仍会各自继续被单独处理，只是这层背景图没了。想要图片和文字叠在一起，就把 `<img>` 和文字层分别摆成两个独立元素，靠定位对齐。
-
----
-
-## 合并文本框（`data-pptx-merge`）
-
-**默认行为**：HTML 里每个 `<p>`/`<h1>`-`<h6>` 在 PPTX 里都是**独立文本框**。卡片里写 3 个 `<p>` → PPT 里 3 个文本框摞着，编辑时不能整段回车换行加段，得逐个改字号/对齐。
-
-**解决方法**：给外层 div 加 `data-pptx-merge="true"`，容器内的所有 `<p>/<h*>` 会合并为**一个可编辑文本框**，每段之间用段落分隔符隔开，PPT 里就是一段一段连续编辑。
-
-```html
-<!-- ✅ 合并写法：4 段全部在一个文本框里 -->
-<div class="card" data-pptx-merge="true"
-     style="position: absolute; top: 60pt; left: 60pt; width: 420pt;
-            background: #1A4A8A; border-radius: 8pt; padding: 20pt 24pt;">
-  <h2 style="font-size: 24pt; color: #FFFFFF;">标题</h2>
-  <p  style="font-size: 14pt; color: #DDEEFF;">第一段正文。</p>
-  <p  style="font-size: 14pt; color: #FFD166;">第二段：换颜色作为强调。</p>
-  <p  style="font-size: 14pt; color: #DDEEFF;">第三段：同一个文本框里继续写。</p>
-</div>
-```
-
-**保留的样式**（per-paragraph 作为 run options 写入）：`font-size`、`color`、`font-family`、`font-weight`（bold）、`font-style`（italic）、`text-decoration: underline`、`<b>/<i>/<u>/<strong>/<em>/<span>` 内联样式。
-
-**取自第一段、整框统一**：`text-align`、`line-height`。因为 PowerPoint 的对齐和行距是 paragraph/textbox 级别——一框里只能有一种对齐。如果几段对齐不同，请别用 merge，让它们各自独立。
-
-**容器自身的 `background`/`border`/`box-shadow`/`border-radius`** 照常作为 shape 渲染，行为和普通 div 完全一样——也就是说蓝色卡片底 + 文本仍然是「shape + text frame」两层，只是文本层从 3-4 个文本框塌缩成 1 个。
-
-**限制**：
-- 不能嵌套 `data-pptx-merge`（会报错）。
-- 容器不能用 `background-image`（同 4 条硬约束规则 4）。
-- 容器内不要再放有 `background`/`border` 的子 div——它们仍会被当作独立 shape 渲染，但里面的文字已被合并走了，可能产生视觉错位。
-
-**什么时候用**：内容会反复改、要在 PPT 里继续编辑的场景。一次性导出归档的不用加，行为一致。
-
----
-
-## Path A HTML 模板骨架
-
-每张 slide 一个独立 HTML 文件，彼此作用域隔离（避开单文件 deck 的 CSS 污染）。
-
-```html
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    width: 960pt; height: 540pt;           /* ⚠️ 匹配 LAYOUT_WIDE */
-    font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
-    background: #FEFEF9;                    /* 纯色，不能渐变 */
-    overflow: hidden;
-  }
-  /* DIV 负责布局/背景/边框 */
-  .card {
-    position: absolute;
-    background: #1A4A8A;                    /* 背景在 DIV 上 */
-    border-radius: 4pt;
-    padding: 12pt 16pt;
-  }
-  /* 文字标签只负责字体样式，不加背景/边框 */
-  .card h2 { font-size: 24pt; color: #FFFFFF; font-weight: 700; }
-  .card p  { font-size: 14pt; color: rgba(255,255,255,0.85); }
-</style>
-</head>
-<body>
-
-  <!-- 标题区：外层 div 定位，内层文字标签 -->
-  <div style="position: absolute; top: 40pt; left: 60pt; right: 60pt;">
-    <h1 style="font-size: 36pt; color: #1A1A1A; font-weight: 700;">标题用断言句，不是主题词</h1>
-    <p style="font-size: 16pt; color: #555555; margin-top: 10pt;">副标题补充说明</p>
-  </div>
-
-  <!-- 内容卡片：div 负责背景，h2/p 负责文字 -->
-  <div class="card" style="top: 130pt; left: 60pt; width: 240pt; height: 160pt;">
-    <h2>要点一</h2>
-    <p>简短说明文字</p>
-  </div>
-
-  <!-- 列表：使用 ul/li，不用手动 • 符号 -->
-  <div style="position: absolute; top: 320pt; left: 60pt; width: 540pt;">
-    <ul style="font-size: 16pt; color: #1A1A1A; padding-left: 24pt; list-style: disc;">
-      <li>第一条要点</li>
-      <li>第二条要点</li>
-      <li>第三条要点</li>
-    </ul>
-  </div>
-
-  <!-- 插图：用 <img> 标签，不用 background-image -->
-  <img src="illustration.png" style="position: absolute; right: 60pt; top: 110pt; width: 320pt; height: 240pt;" />
-
-</body>
-</html>
-```
-
----
-
-## 常见错误速查
-
-| 错误信息 | 原因 | 修复方法 |
-|---------|------|---------|
-| `<div> 里直接写了文字「XXX」` | div 里有裸文字 | 把文字包进 `<p>`、`<h1>`-`<h6>` 或 `<ul>`/`<ol>` |
-| `<div> 背景不能用 CSS 渐变` | 用了 linear/radial-gradient | 换成纯色 background-color，或把渐变先导出成 PNG 再用 `<img>` / `slide.addImage()` 放上去 |
-| `文字标签 <p> 上设置了 background…` | `<p>` 标签加了背景/边框/阴影 | 外套 `<div>` 承载背景，`<p>` 只写文字 |
-| `<div> 不能用 background-image` | div 用了 background-image | 改为 `<img>` 标签 |
-| `内容纵向超出页面 Xpt` | 内容超出 540pt | 减少内容或缩小字号，或 `overflow: hidden` 截断 |
-| `页面尺寸不一致` | body 尺寸和 pres layout 对不上 | body 用 `960pt × 540pt` 配 `LAYOUT_WIDE`；或 defineLayout 自定义尺寸 |
-| `文本框「XXX」离页面底边只有…` | 大字号 `<p>` 距离 body 底边 < 0.5 inch | 往上挪，留足下边距；PPT 底部本身就会被遮住一部分 |
-
----
-
-## 基本工作流（3 步出 PPTX）
-
-### Step 1：按约束写每页独立 HTML
-
-```
-我的Deck/
-├── slides/
-│   ├── 01-cover.html    # 每个文件都是完整 960×540pt HTML
-│   ├── 02-agenda.html
-│   └── ...
-└── illustration/        # 所有 <img> 引用的图片
-    ├── chart1.png
-    └── ...
-```
-
-### Step 2：写 build.js 调用 `html2pptx.js`
-
-```js
-const pptxgen = require('pptxgenjs');
-const html2pptx = require('../scripts/html2pptx.js');  // 本 skill 脚本
-
-(async () => {
-  const pres = new pptxgen();
-  pres.layout = 'LAYOUT_WIDE';  // 13.333 × 7.5 inch，匹配 HTML 的 960×540pt
-
-  const slides = ['01-cover.html', '02-agenda.html', '03-content.html'];
-  for (const file of slides) {
-    await html2pptx(`./slides/${file}`, pres);
-  }
-
-  await pres.writeFile({ fileName: 'deck.pptx' });
-})();
-```
-
-### Step 3：打开检查
-
-- PowerPoint/Keynote 打开导出 PPTX
-- 双击任意文字应能直接编辑（如果是图片说明第 1 条违反了）
-- 验证 overflow：每页应该在 body 范围内，没有被截
-
----
-
-## 这条路径 vs 其他选项（什么时候选什么）
-
-| 需求 | 选什么 |
-|------|------|
-| 同事会改 PPTX 里的文字 / 发给非技术人员继续编辑 | **本文路径**（editable，需从头按 4 条约束写 HTML） |
-| 只是演讲用 / 发存档，不再改 | `export_deck_pdf.mjs`（多文件）或 `export_deck_stage_pdf.mjs`（单文件 deck-stage），出矢量 PDF |
-| 视觉自由度优先（动画、web component、CSS 渐变、复杂 SVG），接受不可编辑 | **PDF**（同上）——PDF 既保真又跨平台，比「图片 PPTX」更合适 |
-
-**绝不要在视觉自由写好的 HTML 上硬跑 html2pptx**——实测视觉驱动的 HTML pass 率 < 30%，剩下的逐页改造比重写还慢。这种场景应该出 PDF，不是硬挤 PPTX。
-
----
-
-## Fallback：已有视觉稿但用户坚持要 editable PPTX
-
-偶尔会遇到这个场景：你/用户已经写好一份视觉驱动的 HTML（渐变、web component、复杂 SVG 都用上了），本来出 PDF 最合适，但用户明确说「不行，必须是可编辑的 PPTX」。
-
-**不要硬跑 `html2pptx` 期待它 pass**——实测视觉驱动 HTML 在 html2pptx 上 pass 率 <30%，剩下 70% 会报错或走样。
-
-> 🔴 **2026-09 起，先试第三条路再考虑下面的 A/B**：`scripts/pptx_from_rendered.py` 读的是浏览器
-> **渲染完之后**的坐标，不是源码，所以视觉驱动的 HTML 可以零改造直接转（实测 20 页全过），
-> 也不必让用户在「丢视觉」和「丢可编辑」之间二选一。见 `references/pptx-from-rendered-html.md`。
-> 下面的 A/B 只在那条路也不适用时才提。
-
-正确的 fallback 是：
-
-### Step 1 · 先告知局限性（透明沟通）
-
-一句话跟用户说清三件事：
-
-> 「你现在的 HTML 用了 [具体列出：渐变 / web component / 复杂 SVG / ...]，直接转 editable PPTX 会 fail。我有两个方案：
-> - A. **出 PDF**（推荐）——视觉 100% 保留，接收方能看能印但不能改文字
-> - B. **以视觉稿为蓝本，重写一版 editable HTML**（保留色彩/布局/文案的设计决策，但按 4 条硬约束重新组织 HTML 结构，**牺牲**渐变、web component、复杂 SVG 等视觉能力）→ 再导出 editable PPTX
->
-> 你选哪个？」
-
-不要把 B 方案说得云淡风轻——明确告知**会丢失什么**。让用户做取舍。
-
-### Step 2 · 如果用户选 B：AI 主动改写，不要求用户自己写
-
-这里的 doctrine 是：**用户给的是设计意图，你负责翻译成合规实现**。不是让用户去学 4 条硬约束然后自己重写。
-
-改写时的遵循原则：
-- **保留**：色彩系统（主色/辅色/中性色）、信息层级（标题/副标题/正文/注解）、核心文案、layout 骨架（上中下 / 左右分栏 / 网格）、页面节奏
-- **降级**：CSS 渐变 → 纯色或 flex 分段、web component → 段落级 HTML、复杂 SVG → 简化的 `<img>` 或纯色几何、阴影 → 删除或降为极弱、自定义字体 → 向系统字体靠齐
-- **重写**：裸文字 → 包进 `<p>` / `<h*>`、`background-image` → `<img>` 标签、`<p>` 上的背景边框 → 外层 div 承载
-
-### Step 3 · 产出对照清单（透明交付）
-
-改写完成后给用户一份 before/after 对照，让他知道哪些视觉细节被简化了：
-
-```
-原设计 → editable 版调整
-- 标题区紫色渐变 → 主色 #5B3DE8 纯色背景
-- 数据卡片阴影 → 删除（改为 2pt 描边区分）
-- 复杂 SVG 折线图 → 简化为 <img> PNG（从 HTML 截图生成）
-- Hero 区 web component 动效 → 静态首帧（web component 无法翻译）
-```
-
-### Step 4 · 导出 & 双格式交付
-
-- `editable` 版 HTML → 跑 `scripts/export_deck_pptx.mjs` 出可编辑 PPTX
-- **建议同时保留**原视觉稿 → 跑 `scripts/export_deck_pdf.mjs` 出高保真 PDF
-- 双格式交付给用户：视觉稿的 PDF + 可编辑的 PPTX，各司其职
-
-### 什么情况下直接拒绝 B 方案
-
-个别场景下改写代价过高，应该劝用户放弃 editable PPTX：
-- HTML 核心价值是动画或交互（改写后只剩静态首帧，信息量损失 50%+）
-- 页数 > 30，改写成本超过 2 小时
-- 视觉设计深度依赖精确 SVG / 自定义 filter（改写后和原图几乎无关）
-
-此时告诉用户：「这个 deck 改写代价过高，建议出 PDF 而不是 PPTX。如果接收方确实要 pptx 格式，就接受视觉会大幅朴素化——要不要换成 PDF？」
-
----
-
-## 为什么 4 条约束不是 Bug 而是物理约束
-
-这 4 条不是 `html2pptx.js` 作者偷懒——它们是 **PowerPoint 文件格式（OOXML）本身的约束**投射到 HTML 上的结果：
-
-- PPTX 里文字必须在 text frame（`<a:txBody>`），对应段落级 HTML 元素
-- PPTX 的 shape 和 text frame 是两个对象，无法在同一 element 上同时画背景和写文字
-- PPTX 的 shape fill 对 gradient 支持有限（仅某些 preset gradients，不支持 CSS 任意角度渐变）
-- PPTX 的 picture 对象必须引用真实图片文件，不是 CSS 属性
-
-理解这点后，**不要期待工具变聪明** —— 是 HTML 写法要适配 PPTX 格式，不是反过来。
+报错信息会带上出问题的那段文字，照着上面几条改。图表在这条路上只能是图片。

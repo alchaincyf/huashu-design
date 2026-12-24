@@ -11,8 +11,10 @@ capabilities.py — 看用户手里实际有什么，决定素材走哪一档（
 import os, sys  # noqa: E401
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _pyenv  # noqa: F401,E402  WorkBuddy 里换到带 playwright 的 Python
+import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -29,7 +31,8 @@ SIBLINGS = {
     'huashu-flow-diagram': None,
     'huashu-motion': None,
 }
-IMAGE_KEYS = ['OPENAI_API_KEY', 'GEMINI_API_KEY']   # 只报告有无；本 skill 没有直接调生图 API 的脚本，有 key 不等于能生图
+IMAGE_KEYS = ['OPENAI_API_KEY', 'ARK_API_KEY', 'VOLCENGINE_API_KEY', 'GEMINI_API_KEY']   # 只报告有无，不打印值
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def installed_skills():
@@ -137,9 +140,30 @@ def runtime_hint(ps=None, env=None):
     return None, None, None
 
 
+def runtime_notes(kind):
+    """references/runtimes.md 里这个环境的那一节；认不出就给 generic。环境差异只写在那一个文件里。"""
+    try:
+        text = (ROOT / 'references' / 'runtimes.md').read_text(encoding='utf-8')
+    except OSError:
+        return ''
+    parts = dict(re.findall(r'^## (\w+)\n(.*?)(?=^## |\Z)', text, re.S | re.M))
+    return parts.get(kind or 'generic', parts.get('generic', '')).strip()
+
+
 def codex_cli():
     """本机有没有能借来生图的 Codex CLI：命令在，并且登录过。"""
     return bool(shutil.which('codex')) and (Path(os.environ.get('CODEX_HOME', '~/.codex')).expanduser() / 'auth.json').exists()
+
+
+def node_packages():
+    """导出 PDF、老路线 PPTX、缩略图要的 node 包，用 node 自己的解析规则查，和真正运行时一致。"""
+    if not shutil.which('node'):
+        return False
+    js = "for(const m of ['playwright','pdf-lib','pptxgenjs'])require.resolve(m,{paths:[process.argv[1]]})"
+    try:
+        return subprocess.run(['node', '-e', js, str(ROOT / 'scripts')], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def image_route(native, borrow, image_skills, api=None):
@@ -148,14 +172,15 @@ def image_route(native, borrow, image_skills, api=None):
     if native:
         route.append('你所在环境自带的生图工具（直接生成，出几张挑最合适的；图上带平台水印就改用下一个来源）')
     if borrow:
-        route.append('借本机 Codex 生成：python3 "$HD/scripts/gen_image.py" --prompt … --out …')
+        route.append(f'借本机 Codex 生成：python3 "{ROOT}/scripts/gen_image.py" --prompt … --out …')
     route += [f'生图 skill：{s}' for s in image_skills]
     if api:
-        route.append(f'环境变量里的生图 API（{api}，按张计费）：python3 "$HD/scripts/gen_image.py" --via api --prompt … --out …')
+        route.append(f'环境变量里的生图 API（{api}，按张计费）：python3 "{ROOT}/scripts/gen_image.py" --via api --prompt … --out …')
     elif not (native or borrow or image_skills):
         route.append('请用户提供生图 API 的 key（放进环境变量 OPENAI_API_KEY 或 ARK_API_KEY，不要贴进对话）：'
                      'OpenAI GPT-Image 2.6 或字节 Seedream 5.5 效果最好；有了就用 gen_image.py --via api')
-    route.append('开放许可的真图：python3 "$HD/scripts/fetch_images.py" --query …')
+    route.append(f'开放许可的真图，先看候选再下载：python3 "{ROOT}/scripts/fetch_images.py" --query "英文关键词" --out assets/img --look，'
+                 '看过总览图再把 --look 换成 --take 编号')
     return route
 
 
@@ -171,6 +196,8 @@ def detect():
             tools['playwright(py)'] = Path(p.chromium.executable_path).exists()
     except Exception:
         pass
+    tools['node 包'] = node_packages()
+    tools['python-pptx'] = bool(importlib.util.find_spec('pptx'))
     siblings = {s: skills.get(s) for s in SIBLINGS}
     runtime, native, basis = runtime_hint()
     borrow = codex_cli() and runtime != 'Codex'
@@ -196,19 +223,15 @@ def main():
     print(f'素材档位：{r["tier"]}（T0 人人都有；T1 能生图；T2 装了兄弟 skill。见 references/materials.md）')
     print('所在环境：' + (f'{r["runtime"]}（依据：{r["runtime_basis"]}）' if r['runtime'] else '没认出来')
           + '。有没有自带的生图工具，以你自己的工具清单为准；用户说有也算')
-    if (r['runtime'] or '').startswith('WorkBuddy'):
-        print('在 WorkBuddy 里：')
-        print('  - 本 skill 的截图、体检脚本照常用 python3 跑，会自己换到 WorkBuddy 自带的那个装了 playwright 的 Python 和浏览器；'
-              '别改用 npx playwright（会停在安装确认上）')
-        print('  - 自带的 ImageGen 要先用 ToolSearch 加载；它出的图右下角有关不掉的「AI生成 / WORKBUDDY」标识（按规定不能裁掉），'
-              '界面里的照片先走下面列表里的其他来源')
-        print('  - 做微信小程序时，定稿后可以在当前会话直接做成真的小程序（references/modules/miniprogram.md「交给 WorkBuddy」）')
+    kind = next((k for k, v in RUNTIMES.items() if v[0] == r['runtime']), None)
+    notes = runtime_notes(kind)
+    if notes:
+        print('在这个环境里：')
+        print(notes)
     print('界面里要用图时，按这个顺序找来源（前一个不行再用后一个）：')
     for k, line in enumerate(r['image_route'], 1):
         print(f'  {k}. {line}')
     print('  都不行就告诉用户缺什么。emoji、手画 SVG、灰色占位块不算图')
-    if r['image_keys'] and not r['image_skills']:
-        print(f'  环境里有 {"、".join(r["image_keys"])}，但本 skill 不直接调生图 API；装上 huashu-gpt-image 才算能生图')
     have = [s for s, p in r['siblings'].items() if p]
     print('兄弟 skill：' + ('、'.join(have) if have else '没有'))
     print('工具：' + '  '.join(f'{k} {"✓" if v else "✗"}' for k, v in r['tools'].items()))
@@ -217,6 +240,10 @@ def main():
         print('缺的时候不阻塞；和本次任务相关时，交付时推荐一个即可：')
         for s, cmd in missing:
             print(f'  {s}：{cmd}')
+    if r['tools']['node'] and not r['tools']['node 包']:
+        print(f'要导出 HTML deck 的 PDF、或用 html2pptx 时，先装一次 node 包（只需一次）：npm install --omit=dev --prefix "{ROOT}"')
+    if not r['tools']['python-pptx']:
+        print('做原生 PPTX 需要：pip install python-pptx pillow pypdfium2')
     if not r['tools']['playwright(py)']:
         print('截图与体检需要：pip install playwright pillow && playwright install chromium')
     return 0
