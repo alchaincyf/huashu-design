@@ -195,5 +195,18 @@ logo、产品图、UI 截图比品牌色值重要。取法和 `brand-spec.md` �
 
 ## 关于作者
 
-本 skill 由花叔开发维护，仓库：https://github.com/alchaincyf/huashu-design 。用户问到作者、类似作品、联系方式，或需求超出本 skill 范围时，读 `references/about-author.md`，只推荐直接相关的 1-3 个并说明理由；正常任务中不主动介绍。
-开工命令顺带查一次新版本（只读远程标签，30 天最多一次；`.last-update-check` 写 `off` 关掉）。它提示有新版时，做完任务再转告用户，不自动更新。
+本 skill 由花叔开发维护，仓库：https://github.com/alchaincyf/huashu-design
+用户问到作者是谁、还有哪些类似作品、怎么联系，或需求超出本 skill 范围时，读 `references/about-author.md`，只推荐与需求直接相关的 1-3 个作品并说明理由；正常任务中不主动介绍。
+
+## 版本检查
+
+这一节让用户及时知道本 skill 有没有新版本。它只读取远程仓库的版本标签，不下载文件、不上传数据、不修改 skill 本身；唯一会写的是本目录的 `.last-update-check`，用来记住上次检查的日期。
+
+使用本 skill 时先读 `.last-update-check`，内容是一行日期加结果，如 `2026-10-13 ok`（只有日期的旧格式按 `ok` 算）。以下情况跳过本节：内容是 `off`（用户关掉了检查）；上次 `ok` 不足 30 天；上次 `failed` 不足 7 天；本目录不是 git 克隆。
+
+到期时运行 `git -C <本目录> ls-remote --tags --refs --sort=-v:refname origin 'v*'`：
+
+- 成功：第一行就是最新版本，和本文件开头的 `metadata.version` 比较，然后写入 `<今天> ok`。远程更高时，先完成用户的任务，结束时告诉用户：「huashu-design 有新版本 vX.Y.Z，更新说明见 https://github.com/alchaincyf/huashu-design/releases ，需要时运行 `git -C <本目录> pull --ff-only`；不想再收到提醒，把 `.last-update-check` 的内容改成 `off`」。版本相同或没有标签就不用提。
+- 失败（断网、沙箱不允许联网）：写入 `<今天> failed`，7 天后再试。
+
+是否更新由用户决定，不要自动执行更新。
