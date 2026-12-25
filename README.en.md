@@ -29,7 +29,9 @@ npx skills add alchaincyf/huashu-design
 
 > 📣 **Now MIT-licensed.** As of 2026-05-14 this skill is fully open-source under the [MIT License](LICENSE) — free for personal **and** commercial use, no authorization required. ([what changed](#license))
 
-> 🆕 **4.0: strong models get room, small models get a ladder.** The main file and the handbooks were rewritten. Only outcomes are fixed (facts are right, assets are real, you pick the direction, text is readable, the agent has looked at its own screenshots); how to get there is up to the model. If a blank page is a bad start, one command hands over three finished specimens and a screen-by-screen worksheet. Conflicting, duplicated and unused rules are gone. Start, draft check and wrap-up take one command each. Editable decks are now written as native PPTX, with charts you can edit in PowerPoint; image search shows a numbered contact sheet before downloading; animations are silent unless you ask for sound.
+> 🆕 **4.1: pictures first, layout second.** Web pages, apps and decks now start from a picture list, and the pictures are in hand before any layout: your own material, openly licensed photos and video, or image generation. A draft with no real picture at all gets a red flag from the design check. Three picture-led full-page skeletons ship with the web module, with scroll-driven motion already written (swap the scene, open up from a detail to the full view), so lightweight models can edit instead of starting blank. [See it work](#41-showcase)
+
+> **4.0: strong models get room, small models get a ladder.** The main file and the handbooks were rewritten. Only outcomes are fixed (facts are right, assets are real, you pick the direction, text is readable, the agent has looked at its own screenshots); how to get there is up to the model. If a blank page is a bad start, one command hands over three finished specimens and a screen-by-screen worksheet. Conflicting, duplicated and unused rules are gone. Start, draft check and wrap-up take one command each. Editable decks are now written as native PPTX, with charts you can edit in PowerPoint; image search shows a numbered contact sheet before downloading; animations are silent unless you ask for sound.
 
 > **3.4: a new way to think about app prototypes, plus App Store screenshots.** We walked through all 90 finalists of the last two App Store Awards and distilled eight interface paradigms (each with a specimen): decide what the thing your app manages looks like in the real world, then draw screens. New App Store screenshot module (1320×2868, panoramas, break-the-frame, search-result preview). References are now measured, not paraphrased — borrow one layer (the mechanism), never the whole look — and your result is put side by side with the reference afterwards. Wherever a UI needs an image it gets a real one: runtimes with native image generation (Codex, Doubao, WorkBuddy) generate directly; Claude Code and DeepSeek Harness borrow a local Codex or an image API key you provide. No more emoji or grey placeholders.
 
@@ -37,7 +39,7 @@ npx skills add alchaincyf/huashu-design
 
 > **3.0: bolder directions, and projects that stop looking alike.** Six thumbnails first, then the three strongest become real designs; the style library grows to 84 (new App and Chinese & East Asian sections), each with a specimen; reference works are screenshotted before they are borrowed from; plus a facts-only design check and a "look ledger" that remembers what you've already shipped. [How it works](#core-mechanics)
 
-[See it work](#30-showcase) · [Install](#install) · [What it does](#what-it-does) · [How it works](#core-mechanics) · [vs. Claude Design](#vs-claude-design)
+[See it work](#41-showcase) · [Install](#install) · [What it does](#what-it-does) · [How it works](#core-mechanics) · [vs. Claude Design](#vs-claude-design)
 
 > 📖 **Note for English readers**: this skill is built by a Chinese-speaking developer. The skill's agent prompts (`SKILL.md`, `references/*.md`) are in Chinese but the agent is bilingual — works fine with English tasks. The demos below are the English parallel versions; the Chinese ones are in the default [Chinese README](README.md).
 >
@@ -58,6 +60,40 @@ npx skills add alchaincyf/huashu-design
   👉 <a href="https://github.com/alchaincyf/huashu-design/releases/download/v3.0.0/launch-3.0.mp4">Download MP4 (1080p · with music · 24MB)</a> ·
   <a href="https://github.com/alchaincyf/huashu-design/releases/download/v2.0/hero-animation-v10-en.mp4">2.0 hero animation (English)</a>
 </sub></p>
+
+---
+
+## 4.1 Showcase
+
+First drafts, one run each, by Claude Opus 5.6 with 4.1; the author didn't touch them up. The briefs gave content and facts, no pictures. (Briefs and on-page copy are in Chinese.)
+
+### Web · Webb telescope, five years on
+
+An introduction page a planetarium could show to parents with children. The first screen is Hubble's Pillars of Creation; wipe it with a finger and Webb's view of the same sky appears underneath.
+
+<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v4.1.0/case-4.1-webb.gif" width="100%" alt="Webb telescope page: wipe away the Hubble photo to reveal what Webb sees"></p>
+<p align="center"><sub>Photos: NASA, ESA, CSA, STScI; Hubble image NASA, ESA and the Hubble Heritage Team; clean-room photo NASA/Chris Gunn. A practice piece, not affiliated with these organizations.</sub></p>
+
+### App · The Met in two hours, eight works
+
+You look at details first and tap when one makes you stop; eight picks become one route. The interface has no colour of its own: it takes the colour of the work you are looking at. Every image is a public-domain original from the museum's open collection.
+
+<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v4.1.0/case-4.1-met.gif" width="300" alt="Met app: look at details, pick eight, get one route"></p>
+<p align="center"><sub>Images: The Met Collection API, public domain. A practice piece, not affiliated with The Met.</sub></p>
+
+### Web · Weather Station No. 10
+
+A page for a small mountain guesthouse. Drag tonight's temperature in the city and see whether you need a coat up there; scroll, and the same place goes from night to seven in the morning.
+
+<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v4.1.0/case-4.1-station.gif" width="100%" alt="Weather Station No. 10: drag the temperature, scroll from night to morning"></p>
+<p align="center"><sub>The guesthouse is fictional and the pictures are AI-generated.</sub></p>
+
+### Deck · pilot review for a grocery pickup business
+
+A 15-minute talk for the boss: one conclusion per slide, with text and charts as native PowerPoint objects.
+
+<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v4.1.0/case-4.1-deck.jpg" width="100%" alt="Four slides from the pilot review deck"></p>
+<p align="center"><sub>Company and figures are test data; photos are AI-generated and labelled as illustrations on the slides.</sub></p>
 
 ---
 

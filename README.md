@@ -32,7 +32,9 @@ npx skills add alchaincyf/huashu-design
 
 > 📣 **已改为 MIT 协议。** 自 2026-05-14 起本 skill 完全开源（[MIT License](LICENSE)），个人和**商用都免费**，无需事先授权。原「个人使用免费、企业商用需授权」的条款已作废。([查看变更](#license))
 
-> 🆕 **4.0：强模型放开手脚，轻量模型有台阶可上。** 主文件和手册重写了一遍：只有结果是死的（事实对、资产真、方向由你选、字读得见、交之前亲眼看过），怎么做到交给模型自己；不想从白纸开始的，一条命令拿到三份做到位的样张和逐屏填空表。互相打架、重复、没人用的规则清掉了。开工、初稿体检、收工各只要一条命令；可编辑 PPT 改成直接写原生 PPTX，图表能在 PowerPoint 里右键改数据；找图先出带编号的候选总览，看过再下载；动画默认不带声音。
+> 🆕 **4.1：先有画面，再排版。** 网页、App、PPT 都改成先列图单、把图拿到手，再动手做版式：你给的素材、开放许可的照片和视频、AI 生图都算。整份稿子一张真图都没有，体检会亮红灯。网页多了三份以画面为主的整页骨架，滚动换画面、从局部拉到全景这类动效已经写好，轻量模型可以直接在上面改。[看案例](#41-案例)
+
+> **4.0：强模型放开手脚，轻量模型有台阶可上。** 主文件和手册重写了一遍：只有结果是死的（事实对、资产真、方向由你选、字读得见、交之前亲眼看过），怎么做到交给模型自己；不想从白纸开始的，一条命令拿到三份做到位的样张和逐屏填空表。互相打架、重复、没人用的规则清掉了。开工、初稿体检、收工各只要一条命令；可编辑 PPT 改成直接写原生 PPTX，图表能在 PowerPoint 里右键改数据；找图先出带编号的候选总览，看过再下载；动画默认不带声音。
 
 > **3.5：微信小程序来了，设计完能交给 WorkBuddy 做成真小程序。** 新增小程序模块，按 2026 年 11 月的微信规格设计（胶囊、导航栏、tabBar、5:4 转发卡片、主包 2MB），每个方向先想清楚它从哪被打开：群聊卡片、扫码，还是「最近使用」。定稿后一条命令导出交付包：750 宽逐屏截图、app.json 骨架、设计参数和体检。在 WorkBuddy 里可以接着把它做成原生小程序，实测 Hy4 flash 照交付包做出 6 页，主流程能点通。另外新增展示板组件（三种构图）、断网可开的离线打包，截图和体检脚本在 WorkBuddy 里也能直接跑。
 
@@ -42,7 +44,7 @@ npx skills add alchaincyf/huashu-design
 
 > **3.0：三个方向更敢，项目之间也不再长一个样。** 先出六张缩略图再挑三版做成真稿；风格库扩到 84 种（新增 App、中文与东亚两个分区），每种都有样张；参照作品先截图再动手；带一个只量事实的设计体检，和一本记住你做过什么样子的外观账本。[详见核心机制](#核心机制)
 
-[看效果](#30-案例) · [安装](#装上就能用) · [能做什么](#能做什么) · [核心机制](#核心机制) · [和 Claude Design 的关系](#和-claude-design-的关系)
+[看效果](#41-案例) · [安装](#装上就能用) · [能做什么](#能做什么) · [核心机制](#核心机制) · [和 Claude Design 的关系](#和-claude-design-的关系)
 
 </div>
 
@@ -59,6 +61,42 @@ npx skills add alchaincyf/huashu-design
   👉 <a href="https://github.com/alchaincyf/huashu-design/releases/download/v3.0.0/launch-3.0.mp4">下载 MP4（1080p · 含配乐 · 24MB）</a> ·
   <a href="https://www.huasheng.ai/huashu-design-hero/">2.0 的带音效 HTML 互动版</a>
 </sub></p>
+
+---
+
+<a name="41-案例"></a>
+
+## 4.1 案例 · Showcase
+
+Claude Opus 5.6 用 4.1 各做一次的初稿，作者没有修过。需求只给了内容和事实，没有给图。
+
+### 网页 · 韦伯望远镜五周年
+
+天文馆给带孩子来的家长看的介绍页。首屏上面一层是哈勃拍的创生之柱，用手擦开，底下是韦伯看到的同一片天。
+
+<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v4.1.0/case-4.1-webb.gif" width="100%" alt="韦伯望远镜介绍页：用手擦开哈勃的照片，露出韦伯拍的创生之柱"></p>
+<p align="center"><sub>照片：NASA、ESA、CSA、STScI；哈勃照片来自 NASA、ESA 与哈勃遗产团队；洁净室照片 NASA/Chris Gunn。练习作品，与上述机构无关。</sub></p>
+
+### App · 大都会博物馆，两小时看八件
+
+先看一件件藏品的局部，想停就点一下；挑完八处，连成一条线。界面没有自己的颜色，看哪件就是哪件的颜色。用的都是馆方开放的公共领域藏品原图。
+
+<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v4.1.0/case-4.1-met.gif" width="300" alt="大都会博物馆 App：看藏品局部，挑八处，连成一条参观路线"></p>
+<p align="center"><sub>藏品图片：The Met Collection API，公共领域。练习作品，与大都会博物馆无关。</sub></p>
+
+### 网页 · 十号气象站
+
+一家山里小民宿的朋友圈页面。拖一下今晚杭州的气温，就知道站里要不要穿外套；往下滚，同一个地方从夜里走到早上七点。
+
+<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v4.1.0/case-4.1-station.gif" width="100%" alt="十号气象站：拖动气温、从深夜滚到清晨"></p>
+<p align="center"><sub>民宿是虚构的，画面由 AI 生成。</sub></p>
+
+### PPT · 生鲜自提点试点汇报
+
+给老板讲 15 分钟的汇报，每页一个结论，文字和图表都是 PowerPoint 原生对象。
+
+<p align="center"><img src="https://github.com/alchaincyf/huashu-design/releases/download/v4.1.0/case-4.1-deck.jpg" width="100%" alt="试点汇报 PPT 四页"></p>
+<p align="center"><sub>公司和数据是测试用的，照片由 AI 生成，页面上标了「示意图」。</sub></p>
 
 ---
 
@@ -432,6 +470,7 @@ huashu-design/
 │   ├── pptx_kit.py          # 原生 PPTX 的小工具：中文字体、满版裁切图、原生图表、备注
 │   ├── design_canvas.jsx    # 并排变体展示
 │   ├── style-specimens/     # 92 种风格的样张（html 源码 + jpg）与分区总览；xhs/ 的样张同时是模板；paradigm/ 是 8 条 App 界面范式
+│   ├── picture-pages/       # 三份以画面为主的网页整页骨架和滚动动效
 │   ├── appstore/            # App Store 宣传图模板
 │   └── bgm-*.mp3            # 6 首场景化背景音乐（不随安装下载，首次用到时自动取）
 ├── references/              # 按任务深入读的子文档
