@@ -137,6 +137,7 @@ def main(argv=None):
     for n, (page, *_) in enumerate(PAGES if sec == 'web' else (), 1):
         src = Path(__file__).resolve().parent.parent / 'assets' / 'picture-pages'
         shutil.copyfile(src / f'{page}.jpg', out / 'start' / f'page-{n}-{page}.jpg')
+        shutil.copyfile(src / 'motion.js', out / 'motion.js')
         if not (out / f'dir-{n}.html').exists():   # 直接放成初稿：叫它「复制一份来改」，轻量模型会跳过，自己从头写
             shutil.copyfile(src / f'{page}.html', out / f'dir-{n}.html')
     dest.write_text(plan(chosen, entries, sec), encoding='utf-8')
@@ -149,7 +150,7 @@ def main(argv=None):
           f'1. 打开这几张图，再读编号样张同名 .html 的源码（看它怎么做到位的）：\n' + '\n'.join(f'   {(out / "start" / f"{x}.jpg").resolve()}' for x in look) + '\n'
           f'2. 填满 {dest.resolve()}，一个 ____ 都不留\n'
           f'3. 先把图拿到手，再写页面。{how_to_get_images(out, hd)}\n'
-          + (f'4. {out.resolve()}/dir-1.html、dir-2.html、dir-3.html 已经放好了：满版的图、滚动换画面都写好，图名和图单对得上。先读再改，别删了重写\n'
+          + (f'4. {out.resolve()}/dir-1.html、dir-2.html、dir-3.html 已经放好了：满版的图、滚动换画面都写好，图名和图单对得上。先读再改，别删了重写；动效在旁边的 motion.js，最后那行引用别丢\n'
              f'   每个 ____ 换成真内容，内容比格子多就照着加屏，图保持满宽，别缩成窄栏里的插图\n'
              f'   字体、颜色、线条的脾气换成那一版样张的，三版别长成一套换皮\n' if sec == 'web' else
              f'4. 写 dir-1.html、dir-2.html、dir-3.html。第一屏从样张源码改起，样张是固定 1200×750 的一屏：去掉写死的宽高和 overflow:hidden，改成能随屏幕伸缩\n'

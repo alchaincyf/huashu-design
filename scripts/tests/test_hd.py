@@ -264,7 +264,10 @@ class Pictures(Tmp):
         for p in pages:
             s = p.read_text(encoding='utf-8')
             self.assertLessEqual(set(re.findall(r'src="(img/[^"]+)"', s)), listed)   # 骨架要的图，图单里都有
+            self.assertIn('src="motion.js"', s)
+            self.assertNotRegex(s, r'(?<!\.js )\.say>\*\{opacity:0')   # 脚本丢了，字也得看得见
             self.assertIn(p.name, (self.d / 'plan.md').read_text(encoding='utf-8'))
+        self.assertTrue((self.d / 'motion.js').exists())
         self.assertEqual(len(list((self.d / 'start').glob('page-*.jpg'))), 3)
         self.assertFalse(list((self.d / 'deck').glob('dir-*.html')))
         pages[0].write_text('改过了', encoding='utf-8')
