@@ -8,7 +8,7 @@ metadata:
   author: "花叔"
   homepage: "https://github.com/alchaincyf"
   repository: "https://github.com/alchaincyf/huashu-design"
-  version: "4.0.0"
+  version: "4.1.0"
 ---
 
 # 花叔Design · Huashu-Design
