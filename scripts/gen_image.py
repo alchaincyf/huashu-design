@@ -10,8 +10,12 @@
   python3 scripts/gen_image.py --prompt "一碗刚出锅的红烧肉，俯拍，深色粗陶碗，自然窗光，背景是旧木桌" \\
       --out 项目/assets/img/braised-pork.png [--size 1200x900] [--ref 参考图.png …] [--timeout 420]
 
-  一次一张，串行跑：Codex 把图先存在它自己的目录里，两个任务同时跑会互相拿错图。
-  要几张候选就跑几次、换 --out，然后打开看，挑最合适的一张用。
+  一整张图单一起出（最多 3 张同时跑，第一张定了调子再跑其余的，--ref 指着它）：
+  python3 scripts/gen_image.py --batch 图单.json
+      图单.json：[{"prompt": "…", "out": "assets/img/a.jpg", "size": "1600x1000", "ref": ["assets/img/key.jpg"]}, …]
+      路径相对图单所在的目录；已经存在的图跳过，所以失败了重跑同一条命令只补缺的。
+
+  别自己开几个窗口同时跑单张的命令：Codex 把图先存在它自己的目录里，会互相拿错。--batch 按会话号认图，不会。
 
 它怎么确认图是真生成的（只认正面证据）：
   Codex 生成的图会先落在 ~/.codex/generated_images/<本次会话>/。脚本只从那里取本次会话新出现的图，
@@ -41,7 +45,7 @@ import sys
 import time
 from pathlib import Path
 
-GEN_DIR = Path.home() / '.codex' / 'generated_images'
+GEN_DIR = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex') / 'generated_images'
 IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp')
 
 
@@ -114,12 +118,15 @@ def snapshot(root=None):
     return {p for p in root.rglob('*') if p.suffix.lower() in IMG_EXT} if root.exists() else set()
 
 
-def pick_new(before, after, log=''):
-    """本次会话新出现的图里最新的一张；没有就是 None。日志里有会话 id 时只认那个会话目录。"""
+def pick_new(before, after, log='', strict=False):
+    """本次会话新出现的图里最新的一张；没有就是 None。日志里有会话 id 时只认那个会话目录。
+    strict：几张同时在跑，日志里没有会话 id 就分不清是谁的，宁可算没生成。"""
     new = after - before
     sid = re.search(r'session id:\s*([0-9a-f-]{36})', log or '')
     if sid:
         new = {p for p in new if sid.group(1) in p.parts}
+    elif strict:
+        return None
     return max(new, key=lambda p: p.stat().st_mtime) if new else None
 
 
@@ -132,6 +139,46 @@ def fit(im, size):
     return im.crop((x, y, x + w, y + h))
 
 
+def batch(path, via, model, timeout, jobs=3, run=subprocess.run):
+    """一张图单一起出。每张是一个独立进程，谁的图认谁的会话号；已经有的跳过。"""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+    path = Path(path).resolve()
+    try:
+        items = json.loads(path.read_text(encoding='utf-8'))
+        assert isinstance(items, list) and items and all(i.get('prompt') and i.get('out') for i in items)
+    except (OSError, ValueError, AssertionError, AttributeError) as e:
+        print(f'✗ 图单读不了（{e or "要是一个数组，每项有 prompt 和 out"}）：{path}')
+        return 2
+    blank = [i['out'] for i in items if '____' in i['prompt']]
+    if blank:
+        print(f'✗ 还有 {len(blank)} 条提示词没填完（留着 ____）：{"、".join(blank)}')
+        return 2
+    todo = [i for i in items if not (path.parent / i['out']).exists()]
+    if len(items) > len(todo):
+        print(f'已经有 {len(items) - len(todo)} 张，跳过')
+
+    def one(i):
+        refs = [i['ref']] if isinstance(i.get('ref'), str) else i.get('ref') or []
+        cmd = [sys.executable, os.path.abspath(__file__), '--prompt', i['prompt'], '--out', str(path.parent / i['out']), '--via', via, '--timeout', str(timeout)]
+        cmd += ['--size', i['size']] if i.get('size') else []
+        cmd += ['--model', model] if model else []
+        for r in refs:
+            cmd += ['--ref', str(path.parent / r)]
+        r = run(cmd, capture_output=True, text=True, env={**os.environ, 'HD_GEN_STRICT': '1'})
+        print((r.stdout or r.stderr or '').strip().split('\n')[0], flush=True)
+        return r.returncode
+    # 参考图也在这张单子里的（同机位换个时刻），等原图出来再出
+    outs, rcs = {i['out'] for i in todo}, []
+    later = [i for i in todo if outs & set([i['ref']] if isinstance(i.get('ref'), str) else i.get('ref') or [])]
+    for wave in ([i for i in todo if i not in later], later):
+        with ThreadPoolExecutor(jobs) as ex:
+            rcs += list(ex.map(one, wave))
+    bad = sum(map(bool, rcs))
+    print(f'图单 {len(items)} 张，这次出了 {len(todo) - bad} 张' + (f'，{bad} 张没成：重跑同一条命令只补这几张' if bad else '') + '。逐张打开看再用')
+    return 1 if bad else 0
+
+
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -139,14 +186,19 @@ def main(argv=None):
         except (AttributeError, ValueError):
             pass
     ap = argparse.ArgumentParser(description='借本机 Codex CLI 生成一张素材图')
-    ap.add_argument('--prompt', required=True, help='画面内容：主体、角度、光线、材质、背景，写具体')
-    ap.add_argument('--out', required=True)
+    ap.add_argument('--batch', help='图单.json，一整单一起出，最多 3 张同时跑')
+    ap.add_argument('--prompt', help='画面内容：主体、角度、光线、材质、背景，写具体')
+    ap.add_argument('--out')
     ap.add_argument('--size', help='成图像素尺寸，如 1200x900；不给就保留原图')
     ap.add_argument('--ref', action='append', default=[], help='参考图，可多次给')
     ap.add_argument('--timeout', type=int, default=420)
     ap.add_argument('--via', choices=('auto', 'codex', 'api'), default='auto', help='通道：借 Codex，或用环境变量里的生图 API key')
     ap.add_argument('--model', help='API 通道的模型名，默认见文件头')
     a = ap.parse_args(argv)
+    if a.batch:
+        return batch(a.batch, a.via, a.model, a.timeout)
+    if not (a.prompt and a.out):
+        ap.error('要么 --batch 图单.json，要么 --prompt 和 --out 都给')
     provider, key = api_provider()
     has_codex = bool(shutil.which('codex'))
     via = a.via if a.via != 'auto' else ('codex' if has_codex else 'api')
@@ -204,7 +256,7 @@ def main(argv=None):
         print(f'✗ {a.timeout} 秒没出图。稍后重试，或换来源')
         return 1
     log = (r.stderr or '') + (r.stdout or '')
-    src = pick_new(before, snapshot(), log)
+    src = pick_new(before, snapshot(), log, strict=bool(os.environ.get('HD_GEN_STRICT')))
     if src is None:
         why = '它回复没有生图能力' if 'CANNOT_GENERATE' in log else ('额度用尽或被限流' if re.search(r'429|quota|rate.?limit', log, re.I) else '没有生成出图')
         print(f'✗ {why}（{time.time() - t0:.0f} 秒）。Codex 末尾输出：{log.strip()[-240:]}')

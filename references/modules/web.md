@@ -4,11 +4,12 @@
 
 ## 做的顺序
 
-1. **三方向**：每版 1 个完整 HTML，从首屏做到页尾（`references/directions.md`）。
-2. **选定后写逐屏稿** `screens.md`（下一节），再动代码。
-3. **一口气做成完整页**，中途不停：替用户定的事写成假设，交付时列出来。
-4. **看图打磨**，桌面和手机都逐屏看：`python3 "$HD/scripts/polish.py" shot <文件> --mobile`，看什么见 `references/polish-loop.md`。
-5. **逐个点一遍交互，收工**：`python3 "$HD/scripts/hd.py" finish <文件> --kind web --project 名`。
+1. **取图**：列图单，三个方向的主视觉和共用的图先到手（`references/materials.md`）。
+2. **三方向**：每版 1 个完整 HTML，从首屏做到页尾（`references/directions.md`）。
+3. **选定后写逐屏稿** `screens.md`（下一节），再动代码。
+4. **一口气做成完整页**，中途不停：替用户定的事写成假设，交付时列出来。
+5. **看图打磨**，桌面和手机都逐屏看：`python3 "$HD/scripts/polish.py" shot <文件> --mobile`，看什么见 `references/polish-loop.md`。
+6. **逐个点一遍交互，收工**：`python3 "$HD/scripts/hd.py" finish <文件> --kind web --project 名`。
 
 ## 首屏：题材世界里最有特点的东西
 
@@ -19,20 +20,52 @@
 
 落地页最常见的失败是首屏有设计，往下全是「小标题＋三张一样的卡片」。治它的办法是写代码之前先写一张表。以海边的潜水店为例：
 
-| 屏 | 讲哪条内容 | 用什么形式 | 这一屏的主角 |
-|---|---|---|---|
-| 1 | 一句话定位 | 满版大图 | 从水下往上看的船底和光 |
-| 2 | 第一次下水的四十分钟怎么过 | 时间轴，往下滚就是往下潜 | 一条 0 到 12 米的深度尺，每件事挂在它发生的深度上 |
-| 3 | 会看到什么 | 图鉴 | 本地常见的六种鱼，真图抠出来按真实比例排 |
-| 4 | 几月来最好 | 数据画成图像 | 十二个月的水温和能见度 |
-| 5 | 教练是谁 | 窄栏长段＋一张照片 | 他那块磨花了的潜水电脑表 |
-| 6 | 价目和报名 | 细线表格，一个动作收尾 | 按下水次数排的价格 |
+| 屏 | 讲哪条内容 | 用什么形式 | 画面（对应图单） | 怎么动 |
+|---|---|---|---|---|
+| 1 | 一句话定位 | 满版大图 | 从水下往上看的船底和光 | 光柱和气泡的循环视频，字压在暗处 |
+| 2 | 第一次下水的四十分钟怎么过 | 时间轴，往下滚就是往下潜 | 同一片海在 0、5、12 米的样子 | 画面钉住，越滚越深，水色跟着变 |
+| 3 | 会看到什么 | 图鉴 | 本地常见的六种鱼，真图抠出来按真实比例排 | 指到哪条，哪条游近 |
+| 4 | 几月来最好 | 数据叠在照片上 | 同一个码头，冬天和夏天各一张 | 拨月份，水温变，照片跟着换 |
+| 5 | 教练是谁 | 窄栏长段＋一张照片 | 他在船边检查气瓶，手和那块磨花了的潜水电脑表 | 静 |
+| 6 | 价目和报名 | 细线表格，一个动作收尾 | 收工时晾在栏杆上的一排潜水服 | 静 |
 
-三条就够：用户给的每一条内容都落在某一屏上；**相邻两屏不用同一种形式**；每一屏的主角写得出来——写不出来，这一屏就还没设计。
+三条就够：用户给的每一条内容都落在某一屏上；**相邻两屏不用同一种形式**；「画面」那一格写得出具体的东西——写不出来，这一屏就还没设计。
 形式一时想不出，`references/steady-track.md` 第 3 节有一张十二种的菜单。
 
 **产品要看得见。** 介绍 App、工具、硬件的页面，页面上得有这个产品本身：有截图用截图，没有就按用户给的真实内容把界面画出来（手机用 `assets/ios_frame.jsx`，桌面软件用 `assets/macos_window.jsx`）。
 产品的核心机制能做成可以玩的小演示时（拨一下海拔看天气怎么变、拖一下滑块看价格），它往往就是全页最好的那一屏。
+
+## 怎么动：动的是画面，不是文字框
+
+先问「这件事静着讲，哪里讲不明白？」，答案就是该动的地方。好的产品页翻来覆去就用这几种：
+
+| 做法 | 讲得明白什么 | 要什么素材 |
+|---|---|---|
+| **滚到才播一遍** | 一个动作、一次变化：合上、拆开、倒进去 | 3 到 8 秒的短片，停在最后一帧，那一帧要能当海报看 |
+| **钉住讲一件事** | 过程、内部结构、时间变化 | 同一机位的几种状态，段落做成 2 到 2.5 屏高，字随进度换，画面不离开 |
+| **拨一下换一个样** | 颜色、季节、修之前和修之后 | 同一构图的两到四张图，滑块或按钮切换 |
+| **从局部拉到全景** | 先看清材质，再看见它在哪 | 一张够大的图，从放大三倍缩回满版 |
+| **画面和字错开走** | 有前有后的空间感 | 抠出来的前景层，位移差别小一点，一二十像素就够 |
+
+一页挑一两种做透，胜过五种各来一点。只动 `transform` 和 `opacity`，画面本身的变化交给视频和换图。前两种的骨架：
+
+```html
+<video class="once" muted playsinline preload="metadata" poster="heel-0.jpg" src="heel.mp4"></video>
+<section class="pin" style="height:240vh"><div class="stage"><!-- 几张同机位的图叠在一起 --></div></section>
+<style>.stage{position:sticky;top:0;height:100vh;overflow:hidden}.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
+<script>
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && (e.target.play(), io.unobserve(e.target))), {threshold: .6});
+if (!calm) document.querySelectorAll('video.once').forEach(v => io.observe(v));
+const pins = [...document.querySelectorAll('.pin')];
+function tick() { for (const p of pins) {
+  const r = p.getBoundingClientRect(), t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));   // 这一段走了几成
+  const im = [...p.querySelectorAll('.stage img')], at = t * (im.length - 1);
+  im.forEach((x, k) => x.style.opacity = k ? Math.min(1, Math.max(0, at - k + 1)) : 1);
+} }
+addEventListener('scroll', () => requestAnimationFrame(tick), {passive: true}); tick();
+</script>
+```
 
 ## 从 App 借来的七个问题
 
@@ -54,7 +87,8 @@
 - 1440 和 390 两个宽度都像被设计过，不只是没坏。
 - 导航、tab、展开、表单状态真能点，控制台零报错。
 - 数据、评价、合作 logo 墙没有就不放，或写明待补。
-- 动效花在一次编排好的载入和回应用户动作上（展开、确认、拖动）；每个区块都 fade-up 等于没有动效。尊重 `prefers-reduced-motion`。
+- 至少一处画面会动，而且动得有道理；每个区块都 fade-up 不算。尊重 `prefers-reduced-motion`。
+- 多数屏有真的画面（照片、生成图、视频、产品界面），不是只有首屏一张。`hd.py` 会数。
 
 ## 起手组件
 

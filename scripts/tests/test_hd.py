@@ -42,7 +42,14 @@ class Tmp(unittest.TestCase):
 class Finish(Tmp):
     def page(self, name='index.html', body=None):
         f = self.d / name
-        f.write_text(body or (FX / 'lint_clean.html').read_text(encoding='utf-8'), encoding='utf-8')
+        if not body:   # 干净的样张本身没有图，补一张，免得撞上画面检查
+            import base64
+            from PIL import Image
+            buf = io.BytesIO()
+            Image.effect_noise((640, 360), 60).convert('RGB').save(buf, 'JPEG')
+            body = (FX / 'lint_clean.html').read_text(encoding='utf-8') + \
+                f'<img alt="" width="640" height="360" src="data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}">'
+        f.write_text(body, encoding='utf-8')
         return f
 
     def log(self, name, worst='首屏标题太松'):
@@ -73,7 +80,9 @@ class Finish(Tmp):
 
     def test_pptx_skips_html_checks(self):
         f = self.d / 'a.pptx'
-        f.write_bytes(b'x')
+        import zipfile
+        with zipfile.ZipFile(f, 'w') as z:
+            z.writestr('ppt/media/image1.jpg', b'x' * 30000)
         self.log('a.pptx')
         seen = []
 
@@ -221,6 +230,92 @@ class FetchImages(Tmp):
                 list(ex.map(lambda k: fi.get(f'https://q.test/{k}', gap=0.05), range(4)))
         starts.sort()
         self.assertGreater(starts[-1] - starts[0], 0.12)
+
+
+class Pictures(Tmp):
+    """画面检查：只有字和色块的稿子要被拦下，写明理由的放行一版。"""
+    PIC = ('<img src="data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27/>" width="400" height="300">')
+
+    def f(self, name, pics=0, vids=0, screens=4, shown=2, moves=True):
+        return {'path': str(self.d / name), 'media': {'pics': pics, 'vids': vids, 'canvas': 0, 'screens': screens, 'shown': shown, 'moves': moves}}
+
+    def test_text_and_blocks_only_goes_red(self):
+        bad, out = hd.pictures([self.f('dir-1.html', pics=5), self.f('dir-2.html')], 'web')
+        self.assertTrue(bad)
+        self.assertIn('dir-2：真图 0 张', out)
+        self.assertEqual(out.count('🔴'), 1)
+
+    def test_blanks_left_in_the_page_go_red(self):
+        (self.d / 'dir-1.html').write_text('<h1>____</h1>', encoding='utf-8')
+        bad, out = hd.pictures([self.f('dir-1.html', pics=5)], 'web')
+        self.assertTrue(bad)
+        self.assertIn('1 处 ____', out)
+
+    def test_steady_web_starts_from_pages_with_pictures(self):
+        import json
+        import re
+        import steady
+        with contextlib.redirect_stdout(io.StringIO()):
+            steady.main(['web', '--out', str(self.d)])
+            steady.main(['deck', '--out', str(self.d / 'deck')])
+        listed = {i['out'] for i in json.loads((self.d / '图单.json').read_text(encoding='utf-8'))}
+        pages = sorted(self.d.glob('dir-*.html'))
+        self.assertEqual(len(pages), 3)
+        for p in pages:
+            s = p.read_text(encoding='utf-8')
+            self.assertLessEqual(set(re.findall(r'src="(img/[^"]+)"', s)), listed)   # 骨架要的图，图单里都有
+            self.assertIn(p.name, (self.d / 'plan.md').read_text(encoding='utf-8'))
+        self.assertEqual(len(list((self.d / 'start').glob('page-*.jpg'))), 3)
+        self.assertFalse(list((self.d / 'deck').glob('dir-*.html')))
+        pages[0].write_text('改过了', encoding='utf-8')
+        with contextlib.redirect_stdout(io.StringIO()):
+            steady.main(['web', '--out', str(self.d), '--force'])
+        self.assertEqual(pages[0].read_text(encoding='utf-8'), '改过了')   # 重抽样张不许盖掉写了一半的稿子
+
+    def test_video_alone_is_enough(self):
+        self.assertFalse(hd.pictures([self.f('dir-1.html', vids=1)], 'web')[0])
+
+    def test_waiver_is_about_the_subject_not_one_version(self):
+        (self.d / '图单.md').write_text('- 不用图：字体样张页，字就是产品\n', encoding='utf-8')
+        self.assertFalse(hd.pictures([self.f('dir-1.html'), self.f('dir-2.html')], 'web')[0])
+        self.assertTrue(hd.pictures([self.f('dir-1.html', pics=3), self.f('dir-2.html')], 'web')[0])   # 别的版本有图，它就没理由没有
+
+    def test_waiver_needs_a_reason(self):
+        for lame in ('不用图：', '不用图：纯工具界面，题材没有需要被看见的实物'):
+            (self.d / '图单.md').write_text(lame + '\n', encoding='utf-8')
+            self.assertTrue(hd.pictures([self.f('dir-2.html')], 'app')[0])
+
+    def test_red_light_prints_the_command_to_fix_it(self):
+        (self.d / '图单.json').write_text('[]', encoding='utf-8')
+        self.assertIn('现在就补', hd.pictures([self.f('dir-2.html')], 'app')[1])
+        self.assertNotIn('现在就补', hd.pictures([self.f('dir-2.html', pics=2)], 'app')[1])
+
+    def test_mostly_text_screens_and_no_motion_are_yellow(self):
+        bad, out = hd.pictures([self.f('dir-1.html', pics=1, screens=8, shown=1, moves=False)], 'web')
+        self.assertFalse(bad)
+        self.assertIn('8 屏里只有 1 屏', out)
+        self.assertIn('没有一处会动', out)
+
+    def test_infographic_is_only_counted(self):
+        self.assertFalse(hd.pictures([self.f('a.html')], 'info')[0])
+
+    def test_browser_counts_bitmaps_not_svg(self):
+        from PIL import Image
+        Image.effect_noise((640, 400), 60).convert('RGB').save(self.d / 'p.jpg')
+        (self.d / 'a.html').write_text('<title>a</title><p>有照片的一页，下面还有一张背景图。</p><img src="p.jpg" width="640" height="400">'
+                                       '<div style="height:900px;background:url(p.jpg)"></div>', encoding='utf-8')
+        (self.d / 'b.html').write_text(f'<title>b</title><p>只有矢量图的一页。</p>{self.PIC}<svg width="600" height="400"><rect width="600" height="400"/></svg>', encoding='utf-8')
+        a, b = dl.collect([str(self.d / 'a.html'), str(self.d / 'b.html')])
+        self.assertEqual((a['media']['pics'], b['media']['pics']), (1, 0))
+        self.assertGreaterEqual(a['media']['shown'], 1)
+
+    def test_pptx_pictures_ignore_icons(self):
+        import zipfile
+        with zipfile.ZipFile(self.d / 'a.pptx', 'w') as z:
+            z.writestr('ppt/media/image1.png', b'x' * 30000)
+            z.writestr('ppt/media/image2.png', b'x' * 900)
+            z.writestr('ppt/slides/slide1.xml', b'x' * 90000)
+        self.assertEqual(hd.pptx_pictures(self.d / 'a.pptx'), 1)
 
 
 if __name__ == '__main__':

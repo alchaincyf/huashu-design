@@ -12,6 +12,7 @@ steady.py — 稳妥轨道的起点：不从白纸开始，从三份做到位的
 """
 
 import argparse
+import json
 import re
 import shutil
 import sys
@@ -50,21 +51,60 @@ def pick(entries, sec, now, rows):
     return chosen
 
 
+# 样张只有字、色和图形，照着改容易改出一页没有画面的东西。网页另给一份整页骨架：图放哪、哪里动，都写好了
+PAGES = (('scene', '满版场景', '一个地方、一段时间'), ('object', '一件主角', '一样东西，看它变'), ('set', '几样并排', '三四样东西，各有各的好'))
+
+
 def plan(chosen, entries, sec):
     unit = {'ppt': '页', 'app': '屏', 'xhs': '张'}.get(sec, '屏')
     out = ['# 三个方向的填空表', '', '每个 ____ 都填上再写代码。填不出来的地方，就是还没设计到的地方。', '']
     for n, k in enumerate(chosen, 1):
+        page = [f'`dir-{n}.html` 已经放好了一份整页骨架（{PAGES[n - 1][1]}：{PAGES[n - 1][2]}），预览 `start/page-{n}-{PAGES[n - 1][0]}.jpg`。版式和动效在它上面改；字体、颜色、线条的脾气从样张拿', ''] if sec == 'web' else []
         out += [f'## 方向 {n} · 从 {k} {entries[k]["title"]} 起步', '',
-                f'源码 `start/{n}-{k}.html`，图 `start/{n}-{k}.jpg`', '',
+                f'样张源码 `start/{n}-{k}.html`，图 `start/{n}-{k}.jpg`', '', *page,
                 '- 给它起个名字，一句话说清想法：____',
-                '- 主角：换成这个题材世界里的哪样东西（真照片、画出来的物件、数据画成的图、巨字）：____',
+                '- 主视觉：这个题材世界里的哪个画面（照片、生成图、视频），远中近各想一张：____',
                 '- 这样东西从哪来（取图命令 / 代码画 / 用户给的）：____',
                 '- 颜色从题材的哪里采（材料、器物、产地、真图里的主色），写色值：____',
                 '- 留下样张的什么（骨架、字号关系、线条、节奏）：____', '',
-                f'| {unit} | 讲用户给的哪条内容 | 用什么形式 | 这一{unit}的主角 |', '|---|---|---|---|',
+                f'| {unit} | 讲用户给的哪条内容 | 用什么形式 | 画面里看得见什么（图从哪来） |', '|---|---|---|---|',
                 *[f'| {i} | ____ | ____ | ____ |' for i in range(1, 3 if sec == 'ppt' else 6)], '']
     return '\n'.join(out + [f'形式可以从这里挑，相邻两{unit}不用同一种：{FORMS}', '',
                             '用户给的每一条内容都要落在某一格里；他没给的数字、评价、电话不编，写「待补」。', ''])
+
+
+def image_list(sec):
+    """一张要填的图单：三个方向各一张主视觉，再加三张大家都能用的；网页多两张同机位换时刻的。填完直接交给 gen_image.py --batch。"""
+    wide, tall = ('1600x1000', '1000x1250') if sec not in ('app', 'xhs') else ('1200x1500', '1200x1500')
+    rows = [(f'hero-{n}.jpg', wide, f'方向 {n} 的主视觉：____（主体、角度、光线、材质写具体，三个方向要不一样{room if sec == "web" else ""}）')
+            for n, room in ((1, '；天空或地面留一片安静的地方放标题'), (2, '；主体靠右，左边三分之一留空放字'), (3, '；一样东西居中，底色单一'))]
+    rows += [('close.jpg', tall, '近景细节，看得见材质和用过的痕迹：____'), ('people.jpg', wide, '有人在做这件事，手或背影，不露正脸：____'),
+             ('place.jpg', wide, '这个地方本身，和上面几张同一个季节、同一种光：____')]
+    rows = [{'out': f'img/{o}', 'size': s, 'prompt': p} for o, s, p in rows]
+    if sec == 'web':   # 骨架里钉住换画面要用：同一个机位，只变一件事
+        rows += [{'out': f'img/hero-{n}b.jpg', 'size': wide, 'ref': f'img/hero-{n}.jpg', 'prompt': f'和参考图同一个机位、同一个构图，只变一件事：____（{hint}）'}
+                 for n, hint in ((1, '时间、天气或季节'), (2, '打开了、装满了或正在用'))]
+    return json.dumps(rows, ensure_ascii=False, indent=1)
+
+
+def how_to_get_images(out, hd):
+    """这台机器走哪条路就只打印哪条：轻量模型照着命令走，给两条它会挑看起来省事的那条。"""
+    import capabilities
+    got = capabilities.detect()
+    fetch = (f'python3 "{hd}/fetch_images.py" --query "英文关键词" "另一个关键词" --out "{out.resolve()}/img" --look\n'
+             '   打开总览图挑，再把 --look 换成 --take 编号')
+    listing = out.resolve() / '图单.json'
+    if got['native_image']:
+        return (f'这个环境自带生图工具：把 {listing} 里的 ____ 填满，用你的生图工具照它一条条生成，存到写好的位置，逐张打开看\n'
+                f'   某个真实地点、真实产品不能生成，用真图：{fetch}')
+    if got['codex_cli'] or got['image_api']:
+        return (f'这台机器能生图：把 {listing} 里的 ____ 填满，然后跑（三张同时出，约三五分钟，放后台，等的时候填 plan.md）\n'
+                f'   python3 "{hd}/gen_image.py" --batch "{listing}"\n'
+                f'   逐张打开看，不对的删掉、改提示词、重跑同一条。某个真实地点、真实产品不能生成，用真图：{fetch}')
+    skills = '、'.join(got['image_skills'])
+    if skills:
+        return f'装了生图 skill（{skills}）：把 {listing} 里的 ____ 填满，照那个 skill 的方法一条条生成\n   用不了再去图库：{fetch}'
+    return f'这台机器不能生图，先告诉用户一声，再从公共图库取：\n   {fetch}'
 
 
 def main(argv=None):
@@ -94,18 +134,27 @@ def main(argv=None):
     for n, k in enumerate(chosen, 1):
         for f in ('html', 'jpg'):
             shutil.copyfile(entries[k][f], out / 'start' / f'{n}-{k}.{f}')
+    for n, (page, *_) in enumerate(PAGES if sec == 'web' else (), 1):
+        src = Path(__file__).resolve().parent.parent / 'assets' / 'picture-pages'
+        shutil.copyfile(src / f'{page}.jpg', out / 'start' / f'page-{n}-{page}.jpg')
+        if not (out / f'dir-{n}.html').exists():   # 直接放成初稿：叫它「复制一份来改」，轻量模型会跳过，自己从头写
+            shutil.copyfile(src / f'{page}.html', out / f'dir-{n}.html')
     dest.write_text(plan(chosen, entries, sec), encoding='utf-8')
+    if not (out / '图单.json').exists():
+        (out / '图单.json').write_text(image_list(sec), encoding='utf-8')
     kind = {'ppt': 'deck'}.get(sec, sec)
     hd = Path(__file__).resolve().parent
+    look = [f'{n}-{k}' for n, k in enumerate(chosen, 1)] + [f'page-{n}-{p[0]}' for n, p in enumerate(PAGES, 1) if sec == 'web']   # page 是整页骨架的预览
     print('三份起点：' + '、'.join(f'{k} {entries[k]["title"]}' for k in chosen) + f'\n\n按顺序做：\n'
-          f'1. 打开这三张图，再读同名 .html 的源码（看它怎么做到位的）：\n' + '\n'.join(f'   {(out / "start" / f"{n}-{k}.jpg").resolve()}' for n, k in enumerate(chosen, 1)) + '\n'
+          f'1. 打开这几张图，再读编号样张同名 .html 的源码（看它怎么做到位的）：\n' + '\n'.join(f'   {(out / "start" / f"{x}.jpg").resolve()}' for x in look) + '\n'
           f'2. 填满 {dest.resolve()}，一个 ____ 都不留\n'
-          f'3. 先把图取回来，再写页面：题材里有地方、东西、人，就现在跑\n'
-          f'   python3 "{hd}/fetch_images.py" --query "英文关键词" "另一个关键词" --out "{out.resolve()}/img" --look\n'
-          f'   打开总览图挑，再把 --look 换成 --take 编号。取来的是同类场景的示意图，交付时说一句等用户换实拍\n'
-          f'   真没有合适的图，那一屏就改用字、数、线来当主角；写着「照片待补」的大空框会让整页像没做完\n'
-          f'4. 写 dir-1.html、dir-2.html、dir-3.html。第一屏从样张源码改起，样张是固定 1200×750 的一屏：去掉写死的宽高和 overflow:hidden，改成能随屏幕伸缩\n'
-          f'   样张里的字、颜色、主角图形一样都不留；往下每一屏照填空表做，别退回「小标题＋一排卡片」\n'
+          f'3. 先把图拿到手，再写页面。{how_to_get_images(out, hd)}\n'
+          + (f'4. {out.resolve()}/dir-1.html、dir-2.html、dir-3.html 已经放好了：满版的图、滚动换画面都写好，图名和图单对得上。先读再改，别删了重写\n'
+             f'   每个 ____ 换成真内容，内容比格子多就照着加屏，图保持满宽，别缩成窄栏里的插图\n'
+             f'   字体、颜色、线条的脾气换成那一版样张的，三版别长成一套换皮\n' if sec == 'web' else
+             f'4. 写 dir-1.html、dir-2.html、dir-3.html。第一屏从样张源码改起，样张是固定 1200×750 的一屏：去掉写死的宽高和 overflow:hidden，改成能随屏幕伸缩\n'
+             f'   样张里的字、颜色、主角图形一样都不留；往下每一屏照填空表做，别退回「小标题＋一排卡片」\n') +
+          f'   首屏和往下多数屏都要看得见图；一张图都没有，体检是红灯\n'
           f'5. python3 "{hd}/hd.py" drafts "{out.resolve()}"/dir-*.html --kind {kind}，逐张看截图，每版改掉最伤的三处')
     return 0
 

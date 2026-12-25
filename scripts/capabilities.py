@@ -172,7 +172,7 @@ def image_route(native, borrow, image_skills, api=None):
     if native:
         route.append('你所在环境自带的生图工具（直接生成，出几张挑最合适的；图上带平台水印就改用下一个来源）')
     if borrow:
-        route.append(f'借本机 Codex 生成：python3 "{ROOT}/scripts/gen_image.py" --prompt … --out …')
+        route.append(f'借本机 Codex 生成：python3 "{ROOT}/scripts/gen_image.py" --prompt … --out …（一整张图单：--batch 图单.json，三张同时出）')
     route += [f'生图 skill：{s}' for s in image_skills]
     if api:
         route.append(f'环境变量里的生图 API（{api}，按张计费）：python3 "{ROOT}/scripts/gen_image.py" --via api --prompt … --out …')
@@ -231,6 +231,8 @@ def main():
     print('界面里要用图时，按这个顺序找来源（前一个不行再用后一个）：')
     for k, line in enumerate(r['image_route'], 1):
         print(f'  {k}. {line}')
+    if '＋T1' not in r['tier']:
+        print('  ⚠️ 这台机器现在不能生图，画面只剩公共图库一条路。开工那轮就告诉用户，并说清怎么补，别闷头用色块做完')
     print('  都不行就告诉用户缺什么。emoji、手画 SVG、灰色占位块不算图')
     have = [s for s, p in r['siblings'].items() if p]
     print('兄弟 skill：' + ('、'.join(have) if have else '没有'))

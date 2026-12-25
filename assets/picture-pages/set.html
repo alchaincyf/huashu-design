@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>____</title>
+<!-- 几样并排：三四样东西各占一格，边挨边铺满首屏，点哪格哪格撑满，往下一样一屏
+     每个 ____ 都换成这个项目的真内容；内容比格子多就加屏，少就删屏。图名和 图单.json 对应，不合适的图换掉。
+     颜色从图里采；字体照起步样张或 references/typography.md 换；圆角、线、留白照样张的脾气改，别原样交。 -->
+<style>
+:root{--ground:#f4f1ea;--ink:#191816;--mark:#c8452b;--on-mark:#fff;--title:"Songti SC","Noto Serif SC",serif;--text:"PingFang SC","Noto Sans SC",sans-serif}
+*{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%}
+body{background:var(--ground);color:var(--ink);font:400 17px/1.75 var(--text)}
+img{display:block;width:100%;height:100%;object-fit:cover}
+h1,h2{font-family:var(--title);font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(46px,8vw,124px)}h2{font-size:clamp(32px,4.6vw,68px)}p{max-width:32em}
+.go{display:inline-block;min-height:48px;padding:12px 26px;background:var(--mark);color:var(--on-mark);font-weight:600;text-decoration:none}
+.pin{position:relative}.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.swap,.swap img,.widen{position:absolute;inset:0}
+.say{min-height:11em}.say>*{transition:opacity .45s}
+@media (prefers-reduced-motion:no-preference){.say>*{opacity:0;position:absolute}.say>.on{opacity:1}}
+.wall{height:100svh;min-height:620px;display:flex;flex-direction:column}.wall>div:first-child{padding:4vh 4vw 3vh;display:flex;justify-content:space-between;align-items:end;gap:32px}
+.tiles{flex:1;display:flex;min-height:0}.tiles button{position:relative;flex:1;border:0;padding:0;overflow:hidden;cursor:pointer;color:#fff;font:600 clamp(20px,2.2vw,34px)/1.2 var(--title);text-align:left;transition:flex .6s cubic-bezier(.2,.8,.2,1)}
+.tiles button.on{flex:2.6}.tiles img{position:absolute;inset:0}.tiles button:after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgb(0 0 0/.62))}
+.tiles span{position:absolute;z-index:1;left:20px;right:20px;bottom:18px}.tiles small{display:block;font:400 16px/1.6 var(--text)}
+.one{display:grid;grid-template-columns:3fr 2fr;min-height:100svh}.one:nth-of-type(odd) figure{order:2}.one:nth-of-type(odd){grid-template-columns:2fr 3fr}
+.one figure{min-height:58svh;overflow:hidden}.one>div{padding:10vh 5vw;align-self:end}.one p{margin-top:16px}.one b{display:block;margin-top:22px;font:600 clamp(26px,3vw,44px)/1.2 var(--title)}
+.cap{position:absolute;left:5vw;right:5vw;bottom:8vh;color:#fff;text-shadow:0 1px 24px rgb(0 0 0/.6)}.cap p{margin:12px 0 22px}
+@media (max-width:760px){.wall{height:auto}.wall>div:first-child{display:block}.tiles{display:grid;grid-template-columns:1fr 1fr}.tiles button{height:38svh}.one,.one:nth-of-type(odd){grid-template-columns:1fr}.one:nth-of-type(odd) figure{order:0}}
+</style></head><body>
+<header class="wall"><div><h1>____</h1><p>____</p></div><div class="tiles">
+  <button class="on"><img src="img/hero-3.jpg" alt="____"><span>____<small>____</small></span></button>
+  <button><img src="img/close.jpg" alt="____"><span>____<small>____</small></span></button>
+  <button><img src="img/hero-2.jpg" alt="____"><span>____<small>____</small></span></button>
+  <button><img src="img/place.jpg" alt="____"><span>____<small>____</small></span></button></div></header>
+
+<section class="one"><figure><img src="img/hero-3.jpg" alt="____"></figure><div><h2>____</h2><p>____</p><b>____</b></div></section>
+<section class="one"><figure><img src="img/close.jpg" alt="____"></figure><div><h2>____</h2><p>____</p><b>____</b></div></section>
+<section class="one"><figure><img src="img/hero-2.jpg" alt="____"></figure><div><h2>____</h2><p>____</p><b>____</b></div></section>
+
+<!-- 从局部拉到全景收尾 -->
+<section class="pin" id="last" style="height:220vh"><div class="stage"><div class="widen"><img src="img/people.jpg" alt="____"></div>
+  <div class="cap"><h2>____</h2><p>____</p><a class="go" href="____">____</a></div></div></section>
+<script>document.querySelectorAll('.tiles button').forEach(b => ['click', 'mouseenter', 'focus'].forEach(e => b.addEventListener(e, () => b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)))));</script>
+<script>
+// 滚到哪、画面换到哪。只动 transform、opacity 和 clip-path；用户关了动画就停在最后一个样子
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const at = el => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
+function tick() {
+  document.querySelectorAll('.pin').forEach(p => {
+    const t = calm ? 1 : at(p), im = [...p.querySelectorAll('.swap img')], say = [...p.querySelectorAll('.say > *')];
+    im.forEach((x, k) => x.style.opacity = k ? Math.min(1, Math.max(0, t * im.length * 1.15 - k)) : 1);          // 一张盖一张，最后留一段停稳
+    const now = Math.min(say.length - 1, Math.floor(t * say.length));
+    say.forEach((x, k) => x.classList.toggle('on', calm || k === now));
+    const w = p.querySelector('.widen'); if (w) { const k = Math.min(1, t * 1.4); w.style.clipPath = `inset(${22 * (1 - k)}% ${30 * (1 - k)}%)`; w.firstElementChild.style.transform = `scale(${1.6 - .6 * k})`; p.querySelector('.cap').style.opacity = calm ? 1 : Math.min(1, Math.max(0, t * 6 - 3)); }   // 图铺开了字才出来
+  });
+}
+addEventListener('scroll', () => requestAnimationFrame(tick), {passive: true}); addEventListener('resize', tick); tick();
+</script>
+</body></html>

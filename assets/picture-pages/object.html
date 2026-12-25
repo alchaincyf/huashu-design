@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>____</title>
+<!-- 一件主角：东西放大到顶天立地，钉在原地，滚一下它变一个样，字跟着换
+     每个 ____ 都换成这个项目的真内容；内容比格子多就加屏，少就删屏。图名和 图单.json 对应，不合适的图换掉。
+     颜色从图里采；字体照起步样张或 references/typography.md 换；圆角、线、留白照样张的脾气改，别原样交。 -->
+<style>
+:root{--ground:#e9e6df;--ink:#1c1b19;--on-pic:#fff;--shade:rgb(0 0 0/.42);--mark:#f2efe8;--on-mark:#1c1b19;--title:"Songti SC","Noto Serif SC",serif;--text:"PingFang SC","Noto Sans SC",sans-serif}
+*{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%}
+body{background:var(--ground);color:var(--ink);font:400 17px/1.75 var(--text)}
+img{display:block;width:100%;height:100%;object-fit:cover}
+h1,h2{font-family:var(--title);font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(46px,8vw,124px)}h2{font-size:clamp(32px,4.6vw,68px)}p{max-width:32em}
+.go{display:inline-block;min-height:48px;padding:12px 26px;background:var(--mark);color:var(--on-mark);font-weight:600;text-decoration:none}
+.pin{position:relative}.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.swap,.swap img,.widen{position:absolute;inset:0}
+.say{min-height:11em}.say>*{transition:opacity .45s}
+@media (prefers-reduced-motion:no-preference){.say>*{opacity:0;position:absolute}.say>.on{opacity:1}}
+.hero{position:relative;height:100svh;min-height:620px;overflow:hidden}.hero img{position:absolute;inset:0}
+/* 图里东西靠右、左边留空，字才有地方；浅色底把 --on-pic 换成深色、--shade 换成透明 */
+.hero,.pin{color:var(--on-pic)}.hero:after,.stage:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--shade),transparent 52%)}.hero>:not(img),.pin .say{z-index:1}
+.hero h1{position:absolute;left:5vw;top:6vh;width:min(5.2em,90vw);font-size:clamp(46px,7vw,108px)}.hero p{position:absolute;left:5vw;bottom:19vh;max-width:22em}.hero .go{position:absolute;left:5vw;bottom:8vh}
+.pin .say{position:absolute;left:5vw;bottom:9vh;width:min(22em,86vw)}.say h2{font-size:clamp(32px,3.8vw,56px)}.say p{margin-top:12px}
+.full{position:relative;height:100svh;overflow:hidden;color:#fff}.full:after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,rgb(0 0 0/.6))}.full div{position:absolute;z-index:1;left:5vw;right:5vw;bottom:8vh}
+.spec{display:grid;grid-template-columns:1fr 1fr;min-height:90svh}.spec figure{min-height:56svh}.spec>div{padding:11vh 5vw;align-self:center}
+dl{margin-top:32px}dl div{display:grid;grid-template-columns:7em 1fr;gap:16px;padding:15px 0;border-top:1px solid rgb(0 0 0/.18)}dt{opacity:.62}dd{margin:0;font-weight:600}
+@media (max-width:760px){.spec{grid-template-columns:1fr}.hero:after,.stage:after{background:linear-gradient(0deg,var(--shade),transparent 50%)}.hero img,.swap img{object-position:78% 50%}}
+</style></head><body>
+<header class="hero"><img src="img/hero-2.jpg" alt="____"><h1>____</h1><p>____</p><a class="go" href="#last">____</a></header>
+
+<!-- 钉住讲一件事：同一机位的两三种状态，合着、打开、正在用 -->
+<section class="pin" style="height:320vh"><div class="stage"><div class="swap"><img src="img/hero-2.jpg" alt="____"><img src="img/hero-2b.jpg" alt="____"><img src="img/close.jpg" alt="____"></div>
+  <div class="say"><div><h2>____</h2><p>____</p></div><div><h2>____</h2><p>____</p></div><div><h2>____</h2><p>____</p></div></div></div></section>
+
+<section class="full"><img src="img/people.jpg" alt="____"><div><h2>____</h2><p>____</p></div></section>
+
+<section class="spec"><div><h2>____</h2><dl><div><dt>____</dt><dd>____</dd></div><div><dt>____</dt><dd>____</dd></div><div><dt>____</dt><dd>____</dd></div><div><dt>____</dt><dd>____</dd></div></dl></div><figure><img src="img/close.jpg" alt="____"></figure></section>
+
+<section class="full" id="last"><img src="img/place.jpg" alt="____"><div><h2>____</h2><p>____</p><p style="margin-top:22px"><a class="go" href="____">____</a></p></div></section>
+<script>
+// 滚到哪、画面换到哪。只动 transform、opacity 和 clip-path；用户关了动画就停在最后一个样子
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const at = el => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
+function tick() {
+  document.querySelectorAll('.pin').forEach(p => {
+    const t = calm ? 1 : at(p), im = [...p.querySelectorAll('.swap img')], say = [...p.querySelectorAll('.say > *')];
+    im.forEach((x, k) => x.style.opacity = k ? Math.min(1, Math.max(0, t * im.length * 1.15 - k)) : 1);          // 一张盖一张，最后留一段停稳
+    const now = Math.min(say.length - 1, Math.floor(t * say.length));
+    say.forEach((x, k) => x.classList.toggle('on', calm || k === now));
+    const w = p.querySelector('.widen'); if (w) { const k = Math.min(1, t * 1.4); w.style.clipPath = `inset(${22 * (1 - k)}% ${30 * (1 - k)}%)`; w.firstElementChild.style.transform = `scale(${1.6 - .6 * k})`; p.querySelector('.cap').style.opacity = calm ? 1 : Math.min(1, Math.max(0, t * 6 - 3)); }   // 图铺开了字才出来
+  });
+}
+addEventListener('scroll', () => requestAnimationFrame(tick), {passive: true}); addEventListener('resize', tick); tick();
+</script>
+</body></html>

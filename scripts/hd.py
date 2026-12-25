@@ -90,6 +90,50 @@ def lint_ns(kind, **kw):
                         'ignore_layout': False, 'last': 8, 'project': None, 'note': None, 'files': [], **kw})
 
 
+def waiver(folder):
+    """图单.md 里写的「不用图：理由」。只认两种：用户说不要，或做的是文档站、代码工具、字体样张。
+
+    别的理由一律不认：「纯工具界面」「没有需要被看见的实物」这种话，轻量模型会写来绕过体检。
+    """
+    for d in (Path(folder), Path(folder).parent):
+        try:
+            got = re.search(r'^[\s\-*]*不用图[:：]\s*((?:用户|文档|代码|终端|字体).{4,})', (d / '图单.md').read_text(encoding='utf-8'), re.M)
+        except OSError:
+            continue
+        if got:
+            return got.group(1).strip()
+    return ''
+
+
+def pictures(res, kind):
+    """真的画面够不够。返回 (有没有红灯, 要打印的话)。信息图和动画不拦，只报数。"""
+    import design_lint as dl
+    has = [bool((f.get('media') or {}).get('pics') or (f.get('media') or {}).get('vids')) for f in res]
+    lines, bad = [], False
+    for f in res:
+        p = Path(f['path'])
+        # 别的版本有图，说明这个题材有画面可用，这一版没有就是没做
+        say, red, yellow = dl.media_verdict(f, kind, '' if any(has) else waiver(p.parent))
+        if not say:
+            continue
+        if red and kind in ('info', 'motion'):
+            red = ''
+        try:
+            blank = p.read_text(encoding='utf-8').count('____') if p.suffix == '.html' else 0
+        except OSError:
+            blank = 0
+        if blank:
+            red = (red + '\n  🔴 ' if red else '') + f'页面里还留着 {blank} 处 ____ 没换成真内容'
+        bad = bad or bool(red)
+        lines.append(f'{p.parent.name if p.stem == "index" else p.stem}：{say}' + (f'\n  🔴 {red}' if red else '') + (f'\n  🟡 {yellow}' if yellow else ''))
+    if not all(has) and bad and kind not in ('info', 'motion'):
+        here = Path(res[0]['path']).parent
+        if (here / '图单.json').exists():
+            import steady
+            lines.append('没有图的那几版，现在就补：' + steady.how_to_get_images(here, Path(__file__).resolve().parent))
+    return bad, '\n'.join(lines)
+
+
 def section(title, text):
     if text:
         print(f'\n━━ {title}\n{text}')
@@ -185,6 +229,9 @@ def cmd_drafts(a):
     ns = lint_ns(a.kind, files=a.files, brand=a.brand, ignore_layout=a.kind == 'app')
     rc, out = call(dl.cmd_check, ns, res)
     section('体检（红灯必修）', out)
+    short, out = pictures(res, a.kind)
+    section('画面（红灯必修）', out)
+    rc = rc or short
     rc2 = 0
     if len(a.files) > 1:
         rc2, out = call(dl.cmd_compare, ns, res)
@@ -238,6 +285,16 @@ def polished(main_file):
     return int(any('✗' in l for l in mine)) if mine else rc, '\n'.join(mine) or out
 
 
+def pptx_pictures(f):
+    """PPTX 里像样的图片有几张（图标、小于 20KB 的不算）。"""
+    import zipfile
+    if not zipfile.is_zipfile(f):   # 打不开的文件由 pptx_preview.py 去报
+        return 0
+    with zipfile.ZipFile(f) as z:
+        return sum(i.file_size > 20000 and i.filename.startswith('ppt/media/') and i.filename.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))
+                   for i in z.infolist())
+
+
 def cmd_finish(a):
     import design_lint as dl
     got = deliverables(a.files)
@@ -249,9 +306,17 @@ def cmd_finish(a):
         rc, out = call(dl.cmd_check, lint_ns(a.kind, files=got['html']), res) if res else (0, note)
         bad |= bool(rc)
         section('体检（红灯必修）', out)
+        if res:
+            short, out = pictures(res, a.kind)
+            bad |= short
+            section('画面（红灯必修）', out)
     for f in got['pptx']:
         rc, out = run('pptx_preview.py', f)
         bad |= bool(rc)
+        n, why = pptx_pictures(f), waiver(Path(f).resolve().parent)
+        bad |= not n and not why
+        section(f'画面 {Path(f).name}', f'图片 {n} 张' + (f'（图单写明不用图：{why}）' if not n and why else '' if n else
+                '\n  🔴 整份只有字、色块和图表。封面、现场、产品、人这些页该有画面，见 references/modules/deck.md'))
         section(f'PPT 逐页预览 {f.name}（打开看图）', out)
     for f in got['video']:
         rc, out = run('verify-video.sh', f)

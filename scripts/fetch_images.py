@@ -7,6 +7,8 @@ fetch_images.py — 从 Wikimedia Commons 和 Openverse 找开放许可的真图
   ② 取：python3 fetch_images.py --out 项目/assets/img --take 3 7 12
         只下载看中的几张原图，许可和作者写进 图片来源.md
 
+找视频加 --video（只有 Wikimedia Commons，NASA、USGS 等机构的公共领域影像也在里面），用法一样，单子里多一栏秒数。
+
 不想挑就省掉 --look：每个关键词直接下前 --count 张（内容不保证对题，下完要逐张打开看）。
 英文关键词命中率高；写具体的东西（"leather awl"），别写抽象词（"craftsmanship"）。
 两个图库都按 IP 限流：脚本已经排队、遇到 429 会等，别自己开并发去抓。
@@ -29,7 +31,8 @@ from pathlib import Path
 COMMONS = "https://commons.wikimedia.org/w/api.php"
 OPENVERSE = "https://api.openverse.org/v1/images/"
 UA = "huashu-design-image-fetcher/2.0 (https://github.com/alchaincyf/huashu-design)"   # Wikimedia 要求带能辨认的 UA，否则 429
-CTYPE_EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "image/svg+xml": ".svg"}
+CTYPE_EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "image/svg+xml": ".svg",
+             "video/webm": ".webm", "video/mp4": ".mp4", "video/ogg": ".ogv", "application/ogg": ".ogv"}
 _direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 _last, _closed, _lock = {}, {}, threading.Lock()
 
@@ -93,6 +96,27 @@ def from_commons(q, n, width):
                    "author": plain((m.get("Artist") or {}).get("value")) or "?", "page": ii.get("descriptionurl", "")}
 
 
+def from_commons_video(q, n, width):
+    """视频：挑宽度不超过 width 的最大那档转码，原片常有几百 MB。"""
+    url = COMMONS + "?" + urllib.parse.urlencode({
+        "action": "query", "format": "json", "generator": "search", "gsrsearch": f"{q} filetype:video", "gsrnamespace": 6, "gsrlimit": n,
+        "prop": "videoinfo", "viprop": "url|size|extmetadata|derivatives", "viurlwidth": 330})
+    data = json.loads(get(url, gap=1.0)[0])
+    if "error" in data:
+        raise Busy(data["error"].get("code", "error"))
+    for p in sorted(((data.get("query") or {}).get("pages") or {}).values(), key=lambda p: p.get("index", 0)):
+        vi = (p.get("videoinfo") or [{}])[0]
+        ds = [d for d in vi.get("derivatives") or [] if d.get("src") and "video" in (d.get("type") or "") and int(d.get("width") or 0) <= width]
+        best = max(ds, key=lambda d: (int(d.get("width") or 0), "vp9" in d.get("type", "")), default=None)
+        if not best:
+            continue
+        m = vi.get("extmetadata") or {}
+        src = best["src"] if best["src"].startswith("http") else "https:" + best["src"]
+        yield {"q": q, "title": p.get("title", "").replace("File:", ""), "w": best.get("width"), "h": best.get("height"), "url": src, "sec": round(vi.get("duration") or 0),
+               "thumb": vi.get("thumburl") or "", "license": plain((m.get("LicenseShortName") or {}).get("value")) or "?",
+               "author": plain((m.get("Artist") or {}).get("value")) or "?", "page": vi.get("descriptionurl", "")}
+
+
 def from_openverse(q, n, width):
     data = json.loads(get(OPENVERSE + "?" + urllib.parse.urlencode(
         {"q": q, "license": "by,by-sa,cc0,pdm", "page_size": n}), gap=3.0)[0])
@@ -102,11 +126,11 @@ def from_openverse(q, n, width):
                "page": x.get("foreign_landing_url") or ""}
 
 
-def search(queries, n, width):
+def search(queries, n, width, video=False):
     out, seen, busy = [], set(), False
     for q in queries:
         got, hit = [], False
-        for name, fn in (("Commons", from_commons), ("Openverse", from_openverse)):
+        for name, fn in ((("Commons", from_commons_video),) if video else (("Commons", from_commons), ("Openverse", from_openverse))):
             if len(got) >= n:
                 break
             try:
@@ -151,9 +175,9 @@ def contact_sheet(items, path):
 
 
 def download(it, out):
-    body, ctype = get(it["url"], timeout=60, gap=0.5)
+    body, ctype = get(it["url"], timeout=300 if it.get("sec") else 60, gap=0.5)
     ext = CTYPE_EXT.get(ctype) or os.path.splitext(urllib.parse.urlparse(it["url"]).path)[1].lower()
-    ext = ext if ext in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg") else ".jpg"
+    ext = ext if ext in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg", ".webm", ".mp4", ".ogv") else ".jpg"
     stem = re.sub(r"[^\w\-]+", "_", f'{it["q"]}_{os.path.splitext(it["title"])[0]}')[:55].strip("_")
     path = out / (stem + ext)
     k = 2
@@ -178,6 +202,7 @@ def main():
     ap.add_argument("--out", required=True, help="输出目录（建议 项目/assets/img）")
     ap.add_argument("--look", action="store_true", help="只拼候选总览图，不下载原图")
     ap.add_argument("--take", nargs="+", type=int, help="下载上次 --look 里的第几张")
+    ap.add_argument("--video", action="store_true", help="找视频（Wikimedia Commons）")
     ap.add_argument("--count", type=int, help="每个关键词几张（直接下载默认 2，--look 默认 12）")
     ap.add_argument("--width", type=int, default=1600, help="下载宽度 px（默认 1600）")
     a = ap.parse_args()
@@ -195,7 +220,7 @@ def main():
             return 2
         items = [items[k - 1] for k in a.take]
     elif a.query:
-        items = search(a.query, a.count or (12 if a.look else 2), a.width)
+        items = search(a.query, a.count or (12 if a.look else 2), a.width, a.video)
         if a.look and items:
             cand.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
             try:
@@ -204,7 +229,7 @@ def main():
             except ImportError:
                 print("没装 Pillow，拼不了总览图（pip install pillow）；先看清单挑：")
             for k, it in enumerate(items, 1):
-                print(f'  #{k}  {it["w"]}x{it["h"]}  {it["license"]}  {it["q"]} | {it["title"][:70]}')
+                print(f'  #{k}  {it["w"]}x{it["h"]}{"  %d秒" % it["sec"] if it.get("sec") else ""}  {it["license"]}  {it["q"]} | {it["title"][:70]}')
             print(f'看中的：python3 "{os.path.abspath(__file__)}" --out "{out}" --take 编号 编号')
             return 0
     else:

@@ -30,6 +30,7 @@ import io
 import json
 import math
 import os
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -408,6 +409,56 @@ def deck_facts(page, facts):
     facts['palette'], facts['layout'], facts['pages'] = palette(got[0][0]), layout_vector(got[0][0]), len(got)
 
 
+# 真的画面有几张、摊在几屏上。图标和 SVG 不算；画布单独数，它可能是三维场景，也可能只是几条线
+MEDIA_JS = r"""
+() => {
+  const W = innerWidth, H = innerHeight, total = Math.max(1, Math.ceil(document.documentElement.scrollHeight / H - 0.15));
+  const cover = new Array(total).fill(0), pics = new Set(); let vids = 0, canvas = 0;
+  const vector = (u) => /\.svg($|[?#])|^data:image\/svg/i.test(u);
+  const spread = (r) => { const w = Math.max(0, Math.min(r.right, W) - Math.max(r.left, 0)), y = r.top + scrollY;
+    for (let k = 0; k < total; k++) cover[k] += w * Math.max(0, Math.min(y + r.height, (k + 1) * H) - Math.max(y, k * H)); };
+  const big = (r) => r.width >= 90 && r.height >= 90;
+  for (const el of document.querySelectorAll('body, body *')) {
+    const r = el.getBoundingClientRect(), tag = el.tagName.toLowerCase();
+    if (tag === 'img' || tag === 'image') {
+      const u = tag === 'img' ? (el.currentSrc || el.src) : (el.href && el.href.baseVal) || '';
+      if (!u || vector(u) || (tag === 'img' && Math.min(el.naturalWidth, el.naturalHeight) < 200)) continue;
+      pics.add(u.length > 400 ? u.length + u.slice(200, 400) : u); if (big(r)) spread(r);   // 藏在别的 tab 里的也算有图，但不算铺开
+    } else if (tag === 'video') { vids++; if (big(r)) spread(r);
+    } else if (tag === 'canvas') { if (r.width * r.height > W * H * 0.12) { canvas++; spread(r); }
+    } else if (big(r)) for (const m of getComputedStyle(el).backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)) {
+      if (vector(m[1])) continue;
+      pics.add(m[1].length > 400 ? m[1].length + m[1].slice(200, 400) : m[1]); spread(r);
+    }
+  }
+  return { pics: pics.size, vids, canvas, screens: total, shown: cover.filter((a) => a > W * H * 0.08).length,
+           anim: document.getAnimations().length };
+}
+"""
+MOVES = re.compile(r'<video|@keyframes|animation-timeline|requestAnimationFrame|\.animate\(|gsap|useFrame', re.I)
+
+
+def media_verdict(f, kind, waived=''):
+    """画面够不够：(说明, 红灯, 黄灯)。waived 是图单里写明的不用图的理由。"""
+    m = f.get('media')
+    if not m:
+        return '', '', ''
+    say = f'真图 {m["pics"]} 张，视频 {m["vids"]} 段' + (f'，画布 {m["canvas"]} 块' if m['canvas'] else '')
+    if kind == 'web':
+        say += f'；{m["screens"]} 屏里 {m["shown"]} 屏看得见画面'
+    red = yellow = ''
+    if not m['pics'] and not m['vids']:
+        if waived:
+            return say + f'（图单写明不用图：{waived}）', '', ''
+        red = ('一张真图、一段视频都没有，只靠字、色块和图形撑着。先生图或找图再排版，见 references/materials.md。'
+               '工具类的题材也有东西可看：这件事里用到的实物、发生的地方、做这件事的手')
+    elif kind == 'web' and m['screens'] >= 4 and m['shown'] * 2 < m['screens']:
+        yellow = f'往下多半是字：{m["screens"]} 屏里只有 {m["shown"]} 屏看得见画面，挑几屏补上人、东西或地方'
+    if kind == 'web' and not m['moves']:
+        yellow += ('；' if yellow else '') + '整页没有一处会动，见 references/modules/web.md「怎么动」'
+    return say, red, yellow
+
+
 def collect(paths, viewport=(1440, 900), min_body=14, min_label=12):
     try:
         from playwright.sync_api import sync_playwright
@@ -441,6 +492,8 @@ def collect(paths, viewport=(1440, 900), min_body=14, min_label=12):
                 first = page.screenshot()   # 指纹看的是用户打开的第一眼，先截再滚
                 page.evaluate(SETTLE_JS)
                 facts = page.evaluate(COLLECT_JS)
+                facts['media'] = page.evaluate(MEDIA_JS)
+                facts['media']['moves'] = bool(facts['media'].pop('anim') or MOVES.search(Path(path).read_text(encoding='utf-8', errors='ignore')))
                 shot = panels_shot(page, facts['panels']) if facts.get('panels') else first
                 facts['palette'] = palette(shot)
                 facts['layout'] = layout_vector(shot)
@@ -482,7 +535,7 @@ def judge(f):
         red.append(f'图裂了 {len(f["broken"])} 张：{f["broken"][:3]}')
     if f.get('holes'):
         red.append(f'空着的大框 {len(f["holes"])} 个（{"、".join(f"「{x}」" for x in f["holes"][:3])}）：看着像没做完。'
-                   '用 fetch_images.py 取同类场景的真图放进去；真没有图，就让字、数、线当这一屏的主角，把框撤掉')
+                   '生成一张，或用 fetch_images.py 取同类场景的真图放进去，见 references/materials.md')
     if f.get('cut'):
         yellow.append(f'首屏最大的字「{f["cut"]}」被屏幕底边切断了：有意留半截就别管，不然往上提或缩一档')
     if f['errors']:
