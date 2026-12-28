@@ -18,7 +18,15 @@ import ref_board  # noqa: E402
 
 FX = HERE / 'fixtures'
 
+try:
+    import playwright  # noqa: F401
+    import PIL  # noqa: F401
+    HAVE_PW = True
+except ImportError:
+    HAVE_PW = False
 
+
+@unittest.skipUnless(HAVE_PW, '需要 playwright 和 pillow')
 class LintFacts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -109,6 +117,7 @@ class DeviceRow(unittest.TestCase):
         self.assertEqual(dl.device_row(row[:3]), 0)
 
 
+@unittest.skipUnless(HAVE_PW, '需要 playwright 和 pillow')
 class SvgScale(unittest.TestCase):
     def test_css_scaled_phone_is_not_small_text(self):
         # 3.5 实测误报：展示板上缩到 0.8 倍的手机里，13px 的 SVG 坐标字被量成 10px 报红；
@@ -119,6 +128,7 @@ class SvgScale(unittest.TestCase):
         self.assertTrue(any('缩小的坐标轴' in t for t in small), small)
 
 
+@unittest.skipUnless(HAVE_PW, '需要 playwright 和 pillow')
 class PixelContrast(unittest.TestCase):
     """对比度以截图里的真实像素为准：真看不清的抓得到，没画出来的、装饰的、示意手机里的不冤枉。"""
 
@@ -136,11 +146,13 @@ class PixelContrast(unittest.TestCase):
 class LintEdgeCases(unittest.TestCase):
     """独立审查报出的误报与漏报，逐条钉成回归测试。"""
 
+    @unittest.skipUnless(HAVE_PW, '需要 playwright 和 pillow')
     def test_no_false_red_on_svg_sibling_plate_and_caption(self):
         f = dl.collect([str(FX / 'lint_tricky_ok.html')])[0]
         red, _ = dl.judge(f)
         self.assertEqual(red, [])   # 放大后的 SVG 字、兄弟层深底上的白字、13px 图注都不该报红
 
+    @unittest.skipUnless(HAVE_PW, '需要 playwright 和 pillow')
     def test_deck_div_body_and_ghost_text_go_red(self):
         f = dl.collect([str(FX / 'lint_tricky_bad.html')], viewport=(1920, 1080), min_body=24, min_label=16)[0]
         red, yellow = dl.judge(f)
@@ -149,6 +161,7 @@ class LintEdgeCases(unittest.TestCase):
         self.assertIn('对比度不够', text)          # 8% 透明度的白字
         self.assertTrue(any('相对路径图片' in y for y in yellow))
 
+    @unittest.skipUnless(HAVE_PW, '需要 playwright 和 pillow')
     def test_unreachable_stylesheet_does_not_kill_the_batch(self):
         res = dl.collect([str(FX / 'lint_offline.html'), str(FX / 'lint_clean.html')])
         self.assertEqual(len(res), 2)
@@ -158,6 +171,7 @@ class LintEdgeCases(unittest.TestCase):
     def test_glob_is_expanded_by_the_script(self):
         self.assertIn(str(FX / 'lint_clean.html'), dl.expand([str(FX / 'lint_c*.html')]))
 
+    @unittest.skipUnless(HAVE_PW, '需要 playwright 和 pillow')
     def test_brand_mode_only_compares_skeleton(self):
         f = dl.collect([str(FX / 'lint_slop.html')])[0]
         a = dl.fingerprint(f)
@@ -166,6 +180,7 @@ class LintEdgeCases(unittest.TestCase):
         self.assertFalse(dl.similar(a, b, brand=True)[0])
 
 
+@unittest.skipUnless(HAVE_PW, '需要 playwright 和 pillow')
 class Ledger(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -239,6 +254,7 @@ class RefBoard(unittest.TestCase):
             sparse = HERE.parent.parent / 'assets' / 'style-specimens' / 'info' / '17-ma-emptiness.jpg'
             self.assertFalse(ref_board.mostly_blank(sparse))
 
+    @unittest.skipUnless(HAVE_PW, '需要 playwright 和 pillow')
     def test_local_image_goes_on_the_board(self):
         from PIL import Image, ImageDraw
         with tempfile.TemporaryDirectory() as d:

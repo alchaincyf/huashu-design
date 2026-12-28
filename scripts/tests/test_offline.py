@@ -8,7 +8,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE.parent / 'offline.py'
 
+try:
+    import playwright  # noqa: F401
+    HAVE_PW = True
+except ImportError:
+    HAVE_PW = False
 
+
+@unittest.skipUnless(HAVE_PW, '需要 playwright')
 class Offline(unittest.TestCase):
     def test_babel_page_goes_offline(self):
         with tempfile.TemporaryDirectory() as d:

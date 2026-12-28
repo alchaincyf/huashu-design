@@ -15,16 +15,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "assets")]
 
-from PIL import Image  # noqa: E402
-from pptx import Presentation  # noqa: E402
-from pptx.util import Inches, Pt  # noqa: E402
 import polish  # noqa: E402
 import pptx_preview  # noqa: E402
-from pptx_kit import Kit  # noqa: E402
+
+try:
+    from PIL import Image  # noqa: E402
+    from pptx import Presentation  # noqa: E402
+    from pptx.util import Inches, Pt  # noqa: E402
+    from pptx_kit import Kit  # noqa: E402
+    HAVE_PPTX = True
+except ImportError:
+    HAVE_PPTX = False
+
+try:
+    import playwright  # noqa: F401
+    HAVE_PW = True
+except ImportError:
+    HAVE_PW = False
 
 COLORS = dict(dk1="101B2B", lt1="FFFFFF", dk2="0B3B5A", lt2="DDE6EC", accent1="1668A8", accent2="F0642F")
 
 
+@unittest.skipUnless(HAVE_PPTX, "需要 python-pptx 和 pillow")
 class KitAndFacts(unittest.TestCase):
     def test_kit_deck_is_native_and_clean(self):
         with tempfile.TemporaryDirectory() as d:
@@ -58,7 +70,23 @@ class KitAndFacts(unittest.TestCase):
             for want in ("只有 6pt", "跑出画面", "中文没设字体"):
                 self.assertIn(want, red)
 
+    def test_template_mode_supports_default_titled_and_blank_slides(self):
+        with tempfile.TemporaryDirectory() as d:
+            tpl = Path(d) / "tpl.pptx"
+            p = Presentation()
+            p.slides.add_slide(p.slide_layouts[0])
+            p.save(tpl)
+            k = Kit(template=str(tpl))
+            s1 = k.slide("使用模板默认标题页")
+            s2 = k.slide()
+            self.assertEqual(s1.shapes.title.text, "使用模板默认标题页")
+            self.assertIsNotNone(s2)
+            out = Path(d) / "from_tpl.pptx"
+            k.save(out)
+            self.assertEqual(len(Presentation(out).slides), 2)
 
+
+@unittest.skipUnless(HAVE_PPTX and HAVE_PW, "需要 playwright、python-pptx 和 pillow")
 class Deck(unittest.TestCase):
     """默认的多文件架构：看图要逐页截到，相同的页要报红；转 PPTX 每个文件一页，底色、渐变、备注都在。"""
 

@@ -5,7 +5,17 @@
 """
 import os, re, subprocess, sys, tempfile, unittest
 
-from pptx import Presentation
+try:
+    from pptx import Presentation
+    HAVE_PPTX = True
+except ImportError:
+    HAVE_PPTX = False
+
+try:
+    import playwright  # noqa: F401
+    HAVE_PW = True
+except ImportError:
+    HAVE_PW = False
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "..", "pptx_from_rendered.py")
@@ -18,6 +28,7 @@ def pptx_text(path):
     return " ".join(sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)
 
 
+@unittest.skipUnless(HAVE_PPTX and HAVE_PW, "需要 playwright 和 python-pptx")
 class MixedContentTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -55,6 +66,7 @@ class MixedContentTest(unittest.TestCase):
         self.assertIn("没有丢字", self.stdout)
 
 
+@unittest.skipUnless(HAVE_PPTX, "需要 python-pptx")
 class VerifyIndependenceTest(unittest.TestCase):
     """校验的对照源必须独立于提取逻辑：提取阶段丢的字，校验必须报出来。"""
 
@@ -78,6 +90,7 @@ class VerifyIndependenceTest(unittest.TestCase):
             Presentation().save(out)
             self.assertEqual(m.verify_text(["Missing page"], out), [["missingpage"]])
 
+    @unittest.skipUnless(HAVE_PW, "需要 playwright")
     def test_verify_reports_text_missing_from_pptx(self):
         import pptx_from_rendered as m
         with tempfile.TemporaryDirectory() as d:

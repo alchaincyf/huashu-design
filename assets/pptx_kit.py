@@ -53,16 +53,19 @@ def fill(obj, c):
 
 
 class Kit:
-    def __init__(self, colors, latin='Arial', ea='Microsoft YaHei', title=None, number=None, margin=.7, gutter=.2, template=None):
+    def __init__(self, colors=None, latin='Arial', ea='Microsoft YaHei', title=None, number=None, margin=.7, gutter=.2, template=None):
         self.p = Presentation(template) if template else Presentation()
         self.margin, self.gutter = margin, gutter
         if template:                                            # 用对方的母版：只删示例页，颜色字体都跟模板走
             for sid in list(self.p.slides._sldIdLst):
                 self.p.part.drop_rel(sid.rId)
                 self.p.slides._sldIdLst.remove(sid)
+            layouts = list(self.p.slide_layouts)
+            self.titled = next((l for l in layouts if any('TITLE' in str(ph.placeholder_format.type) for ph in l.placeholders)), layouts[0])
+            self.blank = next((l for l in layouts if not list(l.placeholders)), layouts[-1])
         else:
             self.p.slide_width, self.p.slide_height = I(13.333), I(7.5)
-            self._theme(colors, latin, ea)
+            self._theme(colors or {}, latin, ea)
             self._layouts(title or {}, number)
         self.W, self.H = self.p.slide_width / 914400, self.p.slide_height / 914400
 
