@@ -34,6 +34,7 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+from urllib.parse import unquote
 
 # 2026 年 AI 生成页面的聚类特征。出处：Anthropic 官方 frontend-design skill（2026）
 # https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md
@@ -436,6 +437,22 @@ MEDIA_JS = r"""
 }
 """
 MOVES = re.compile(r'<video|@keyframes|animation-timeline|requestAnimationFrame|\.animate\(|gsap|useFrame', re.I)
+LOCAL_ASSET = re.compile(r'<(?:script\b[^>]*\bsrc|link\b[^>]*\bhref)=["\']([^"\']+)["\']', re.I)
+
+
+def has_motion_source(path):
+    """HTML 本体，以及它引用的本地脚本／样式（如稳妥轨道抽出的 motion.js）里有没有动效代码。"""
+    p = Path(path).resolve()
+    html = p.read_text(encoding='utf-8', errors='ignore')
+    if MOVES.search(html):
+        return True
+    for ref in LOCAL_ASSET.findall(html):
+        if re.match(r'[a-z]+:|//', ref, re.I):
+            continue
+        asset = (p.parent / unquote(ref.split('?')[0].split('#')[0])).resolve()
+        if asset.is_file() and asset.suffix.lower() in ('.js', '.mjs', '.css') and MOVES.search(asset.read_text(encoding='utf-8', errors='ignore')):
+            return True
+    return False
 
 
 def media_verdict(f, kind, waived=''):
@@ -493,7 +510,7 @@ def collect(paths, viewport=(1440, 900), min_body=14, min_label=12):
                 page.evaluate(SETTLE_JS)
                 facts = page.evaluate(COLLECT_JS)
                 facts['media'] = page.evaluate(MEDIA_JS)
-                facts['media']['moves'] = bool(facts['media'].pop('anim') or MOVES.search(Path(path).read_text(encoding='utf-8', errors='ignore')))
+                facts['media']['moves'] = bool(facts['media'].pop('anim') or has_motion_source(path))
                 shot = panels_shot(page, facts['panels']) if facts.get('panels') else first
                 facts['palette'] = palette(shot)
                 facts['layout'] = layout_vector(shot)
