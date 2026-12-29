@@ -11,6 +11,14 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
+try:
+    import playwright  # noqa: F401
+    HAVE_PW = True
+except ImportError:
+    HAVE_PW = False
+
+
+@unittest.skipUnless(HAVE_PW, "需要 playwright")
 class RenderScreenshotIndexTest(unittest.TestCase):
     def render(self, html):
         with tempfile.TemporaryDirectory() as temp:

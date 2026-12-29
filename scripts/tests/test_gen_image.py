@@ -70,6 +70,8 @@ class GenImage(unittest.TestCase):
             def fake(cmd, **kw):
                 seen.append(cmd)
                 self.assertEqual(kw['env']['HD_GEN_STRICT'], '1')
+                self.assertEqual(kw['env']['PYTHONIOENCODING'], 'utf-8')
+                self.assertEqual(kw['encoding'], 'utf-8')
                 return mock.Mock(returncode=int('c' in cmd), stdout='✓ 或 ✗', stderr='')
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(gen_image.batch(t / '图单.json', 'auto', None, 60, run=fake), 1)
@@ -91,6 +93,7 @@ class GenImage(unittest.TestCase):
             self.assertEqual(seen[-1], '夜')
             self.assertEqual(len(seen), 3)
 
+    @unittest.skipIf(Image is None, '需要 Pillow')
     def test_fit_covers_then_crops_without_stretching(self):
         out = gen_image.fit(Image.new('RGB', (1024, 1024), 'red'), (1200, 600))
         self.assertEqual(out.size, (1200, 600))
@@ -100,9 +103,10 @@ class GenImage(unittest.TestCase):
             out = Path(td) / 'x.png'
             done = mock.Mock(stdout='CANNOT_GENERATE', stderr='')
             with mock.patch('gen_image.shutil.which', return_value='/bin/codex'), \
-                 mock.patch('gen_image.subprocess.run', return_value=done), \
+                 mock.patch('gen_image.subprocess.run', return_value=done) as run_mock, \
                  mock.patch('gen_image.snapshot', return_value=set()):
-                self.assertEqual(gen_image.main(['--prompt', 'p', '--out', str(out)]), 1)
+                self.assertEqual(gen_image.main(['--prompt', '一碗红烧肉', '--out', str(out)]), 1)
+            self.assertEqual(run_mock.call_args.kwargs.get('encoding'), 'utf-8')
             self.assertFalse(out.exists())
 
     def test_without_codex_it_says_where_else_to_get_images(self):

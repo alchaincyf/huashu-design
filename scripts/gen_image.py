@@ -165,7 +165,8 @@ def batch(path, via, model, timeout, jobs=3, run=subprocess.run):
         cmd += ['--model', model] if model else []
         for r in refs:
             cmd += ['--ref', str(path.parent / r)]
-        r = run(cmd, capture_output=True, text=True, env={**os.environ, 'HD_GEN_STRICT': '1'})
+        r = run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace',
+                env={**os.environ, 'HD_GEN_STRICT': '1', 'PYTHONIOENCODING': 'utf-8'})
         print((r.stdout or r.stderr or '').strip().split('\n')[0], flush=True)
         return r.returncode
     # 参考图也在这张单子里的（同机位换个时刻），等原图出来再出
@@ -251,7 +252,8 @@ def main(argv=None):
     cmd += ['-']   # 提示词从标准输入读：-i 是变长参数，会把跟在后面的提示词吞掉
     before, t0 = snapshot(), time.time()
     try:
-        r = subprocess.run(cmd, input=build_prompt(a.prompt, size), capture_output=True, text=True, timeout=a.timeout)
+        r = subprocess.run(cmd, input=build_prompt(a.prompt, size), capture_output=True, text=True,
+                           encoding='utf-8', errors='replace', timeout=a.timeout)
     except subprocess.TimeoutExpired:
         print(f'✗ {a.timeout} 秒没出图。稍后重试，或换来源')
         return 1
