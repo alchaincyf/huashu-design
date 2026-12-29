@@ -312,6 +312,20 @@ class Pictures(Tmp):
         self.assertEqual((a['media']['pics'], b['media']['pics']), (1, 0))
         self.assertGreaterEqual(a['media']['shown'], 1)
 
+    def test_external_motion_script_counts_as_motion_and_handles_edge_dom(self):
+        motion = (HERE.parent.parent / 'assets' / 'picture-pages' / 'motion.js').read_text(encoding='utf-8')
+        (self.d / 'motion.js').write_text(motion, encoding='utf-8')
+        p = self.d / 'p.html'
+        p.write_text('<!doctype html><meta charset="utf-8"><section class="pin" style="height:100vh">'
+                     '<div class="stage"><div class="widen"><div style="height:600px;background:#1a365d;color:#fff;padding:40px">'
+                     '<h1>测试</h1></div></div></div></section><script src="motion.js"></script>', encoding='utf-8')
+        self.assertTrue(dl.has_motion_source(p))
+        res = dl.collect([str(p)])[0]
+        self.assertTrue(res['media']['moves'])
+        self.assertEqual(res['errors'], [])
+        _, _, yellow = dl.media_verdict(res, 'web')
+        self.assertNotIn('没有一处会动', yellow)
+
     def test_pptx_pictures_ignore_icons(self):
         import zipfile
         with zipfile.ZipFile(self.d / 'a.pptx', 'w') as z:

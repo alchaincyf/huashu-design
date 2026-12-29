@@ -33,6 +33,37 @@ class Offline(unittest.TestCase):
                 pg.wait_for_selector('text=今天还剩 11 杯')
                 b.close()
 
+    def test_inline_local_embeds_local_script_and_css_for_standalone_delivery(self):
+        with tempfile.TemporaryDirectory() as d:
+            src_dir, iso_dir = Path(d) / 'src', Path(d) / 'isolated'
+            src_dir.mkdir()
+            iso_dir.mkdir()
+            motion = (HERE.parent.parent / 'assets' / 'picture-pages' / 'motion.js').read_text(encoding='utf-8')
+            (src_dir / 'motion.js').write_text(motion, encoding='utf-8')
+            (src_dir / 'theme.css').write_text('body{background:#112233;color:#fff}', encoding='utf-8')
+            page = src_dir / 'index.html'
+            page.write_text('<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="theme.css">'
+                            '<body><h1>独立交付</h1><script src="motion.js"></script></body>', encoding='utf-8')
+            out = iso_dir / 'index.offline.html'
+            r = subprocess.run([sys.executable, str(SCRIPT), str(page), '--inline-local', '-o', str(out)],
+                               capture_output=True, text=True, timeout=180)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            html = out.read_text(encoding='utf-8')
+            self.assertNotIn('src="motion.js"', html)
+            self.assertNotIn('href="theme.css"', html)
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as pw:
+                b = pw.chromium.launch()
+                pg = b.new_page()
+                failed, errs = [], []
+                pg.on('requestfailed', lambda req: failed.append(req.url))
+                pg.on('pageerror', lambda e: errs.append(str(e)))
+                pg.goto(out.as_uri(), wait_until='load')
+                self.assertTrue(pg.evaluate('document.documentElement.classList.contains("js")'))
+                self.assertEqual(pg.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(17, 34, 51)')
+                self.assertEqual((failed, errs), ([], []))
+                b.close()
+
 
 if __name__ == '__main__':
     unittest.main()
