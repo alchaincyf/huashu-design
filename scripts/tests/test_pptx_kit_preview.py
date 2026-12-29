@@ -80,7 +80,7 @@ class KitAndFacts(unittest.TestCase):
             s1 = k.slide("使用模板默认标题页")
             s2 = k.slide()
             self.assertEqual(s1.shapes.title.text, "使用模板默认标题页")
-            self.assertIsNotNone(s2)
+            self.assertEqual((s1.slide_layout.name, s2.slide_layout.name), ("Title Only", "Blank"))   # 不能落到封面版和竖排版
             out = Path(d) / "from_tpl.pptx"
             k.save(out)
             self.assertEqual(len(Presentation(out).slides), 2)

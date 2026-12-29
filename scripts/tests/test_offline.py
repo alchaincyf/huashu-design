@@ -71,6 +71,33 @@ class Offline(unittest.TestCase):
                 self.assertEqual((failed, errs), ([], []))
                 b.close()
 
+    def test_inline_local_keeps_defer_media_and_import(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, iso = Path(d) / 'src', Path(d) / 'iso'
+            (src / 'css').mkdir(parents=True)
+            iso.mkdir()
+            (src / 'app.js').write_text('document.querySelector("h1").textContent = "脚本跑了"', encoding='utf-8')
+            (src / 'print.css').write_text('h1{display:none}', encoding='utf-8')
+            (src / 'css/a.css').write_text('@import "b.css";', encoding='utf-8')
+            (src / 'css/b.css').write_text('h1{color:rgb(1,2,3)}', encoding='utf-8')
+            page = src / 'index.html'
+            page.write_text('<!doctype html><html><head><meta charset="utf-8"><script defer src="app.js"></script>'
+                            '<link rel="stylesheet" href="print.css" media="print"><link rel="stylesheet" href="css/a.css"></head>'
+                            '<body><h1>原字</h1></body></html>', encoding='utf-8')
+            from playwright.sync_api import sync_playwright
+            for out, color in ((src / 'index.offline.html', 'rgb(1, 2, 3)'), (iso / 'index.html', 'rgb(0, 0, 0)')):
+                r = subprocess.run([sys.executable, str(SCRIPT), str(page), '--inline-local', '-o', str(out)],
+                                   capture_output=True, text=True, timeout=180)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn('@import', r.stdout)   # 嵌不进去的要说出来
+                with sync_playwright() as pw:
+                    b = pw.chromium.launch()
+                    pg = b.new_page()
+                    pg.goto(out.as_uri(), wait_until='load')
+                    got = pg.evaluate('(h => [h.textContent, getComputedStyle(h).display, getComputedStyle(h).color])(document.querySelector("h1"))')
+                    b.close()
+                self.assertEqual(got, ['脚本跑了', 'block', color])
+
 
 if __name__ == '__main__':
     unittest.main()

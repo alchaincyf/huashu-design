@@ -60,12 +60,15 @@ class Kit:
             for sid in list(self.p.slides._sldIdLst):
                 self.p.part.drop_rel(sid.rId)
                 self.p.slides._sldIdLst.remove(sid)
-            layouts = list(self.p.slide_layouts)
-            self.titled = next((l for l in layouts if any('TITLE' in str(ph.placeholder_format.type) for ph in l.placeholders)), layouts[0])
-            self.blank = next((l for l in layouts if not list(l.placeholders)), layouts[-1])
+            def slots(lay):
+                kinds = [str(ph.placeholder_format.type).split()[0] for ph in lay.placeholders]
+                return [k for k in kinds if k not in ('DATE', 'FOOTER', 'SLIDE_NUMBER')]
+            layouts = list(self.p.slide_layouts)                # 默认版式挑空占位符最少的：「仅标题」和「空白」，不是封面
+            self.blank = min(layouts, key=lambda l: len(slots(l)))
+            self.titled = min((l for l in layouts if {'TITLE', 'CENTER_TITLE'} & set(slots(l))), key=lambda l: len(slots(l)), default=self.blank)
         else:
             self.p.slide_width, self.p.slide_height = I(13.333), I(7.5)
-            self._theme(colors or {}, latin, ea)
+            self._theme(colors, latin, ea)
             self._layouts(title or {}, number)
         self.W, self.H = self.p.slide_width / 914400, self.p.slide_height / 914400
 
